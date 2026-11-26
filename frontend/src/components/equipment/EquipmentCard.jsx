@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { ArrowUpRight, Check, MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 function EquipmentCard({ item }) {
-  const [detailsOpen, setDetailsOpen] = useState(false)
-
   return (
     <article className="market-card">
       <div className="market-card-photo-wrap">
@@ -25,10 +23,9 @@ function EquipmentCard({ item }) {
           {item.ownerOperated && <span><Check size={12} /> Owner operated</span>}
           {item.deliveryAvailable && <span><Check size={12} /> Delivery may be arranged</span>}
         </div>
-        {detailsOpen && <p className="market-details">{item.description} Sample information only; terms would need to be confirmed with an owner.</p>}
-        <button className="market-view-button" type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}>
-          {detailsOpen ? 'Hide details' : 'View details'} <ArrowUpRight size={16} />
-        </button>
+        <Link className="market-view-button" to={`/equipment/${item.id}`} aria-label={`View details for ${item.name}`}>
+          View details <ArrowUpRight size={16} />
+        </Link>
       </div>
     </article>
   )

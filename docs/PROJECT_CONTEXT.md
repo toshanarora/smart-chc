@@ -465,3 +465,21 @@ AI-generated code must be reviewed, understood, and tested before integration.
 ---
 
 **This document is the shared project reference. Update it whenever important architecture, scope, technology, or workflow decisions change.**
+
+## Backend Architecture Update (28 November 2026)
+
+The backend has started as a feature-organized Spring Boot modular monolith in `smart-chc-backend/`. It targets Java 21, PostgreSQL 17, and REST DTOs for the React and future mobile clients. JDBC handles persistence and Flyway migrations are the schema source of truth. Database URL, user, password, JWT signing key, and frontend origin are environment-configured.
+
+### Initial schema
+
+The initial migration creates **17 tables**: `users`, `roles`, `user_roles`, `farmer_profiles`, `farmer_addresses`, `equipment_categories`, `equipment_listings`, `equipment_images`, `equipment_blocked_periods`, `rental_requests`, `rentals`, `rental_extensions`, `rental_condition_records`, `reviews`, `complaints`, `notifications`, and `admin_audit_logs`. Payment tables are intentionally out of Phase 1. A farmer can both list and rent equipment; FARMER and ADMIN are the initial platform roles.
+
+Rental periods count both the start and end date. Pending requests do not hold equipment. Approval and extension approval lock the equipment listing and recheck availability within a transaction. A PostgreSQL exclusion constraint independently prevents overlapping scheduled/active rentals. Maintenance/owner blocks are checked too. The physical rental lifecycle is SCHEDULED, ACTIVE, COMPLETED, CANCELLED; overdue is derived, while complaints have their own workflow. Agreed rates/totals and extension decisions are retained as history.
+
+### API and security
+
+The backend README lists API routes, request setup, environment variables, and current behavior. Authentication uses BCrypt passwords and stateless JWT bearer tokens. Public routes are limited to health, authentication, and marketplace reads; write operations require authentication and admin operations require ADMIN. CORS is restricted to the configured frontend origin. The initial API covers account registration/login, profiles, catalog, addresses, availability, requests, rentals/extensions, reviews, complaints, notifications, moderation, and admin audit records.
+
+### Implementation caveats
+
+Equipment photos currently store references only; binary upload hosting is not implemented. Admin provisioning is an operator action for the prototype. Review/read visibility and complaint target rules should be reviewed before deployment. Payment processing, identity-document verification, automated AI risk decisions, and push/email delivery are not included.

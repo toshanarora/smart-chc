@@ -1,8 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react'
 import EquipmentSearch from '../common/EquipmentSearch.jsx'
-import { equipmentCategories } from '../../data/equipment.js'
 
-function EquipmentFilters({ filters, onFilterChange, onSearchSubmit, onClear, hasFilters }) {
+function EquipmentFilters({ filters, categories = [], onFilterChange, onSearchSubmit, onClear, hasFilters }) {
   return (
     <section className="market-filters" aria-label="Filter equipment listings">
       <div className="market-filter-heading"><SlidersHorizontal size={17} /><span>Refine your search</span>
@@ -14,7 +13,7 @@ function EquipmentFilters({ filters, onFilterChange, onSearchSubmit, onClear, ha
       <label className="market-filter"><span>Equipment category</span>
         <select value={filters.category} onChange={(event) => onFilterChange('category', event.target.value)}>
           <option value="">All categories</option>
-          {equipmentCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+          {categories.map((category) => <option key={category.id} value={category.name}>{category.name}</option>)}
         </select>
       </label>
       <label className="market-filter"><span>Location</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import EquipmentSearch from '../components/common/EquipmentSearch.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -69,6 +70,12 @@ function Brand({ light = false }) {
 
 export function Header({ activePage = 'Home' }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { isAuthenticated, logout } = useAuth()
+
+  function handleLogout() {
+    logout()
+    setMenuOpen(false)
+  }
 
   return (
     <header className="site-header">
@@ -83,13 +90,17 @@ export function Header({ activePage = 'Home' }) {
           <a href={activePage === 'Browse' ? '/#how-it-works' : '#how-it-works'} onClick={() => setMenuOpen(false)}>How it works</a>
           <a href={activePage === 'Browse' ? '/#about' : '#about'} onClick={() => setMenuOpen(false)}>About</a>
           <div className="mobile-nav-actions">
-            <a className="nav-login" href="#login">Log in</a>
-            <a className="button button-dark nav-list-button" href="#list-equipment">List your equipment <ArrowRight size={15} /></a>
+            {isAuthenticated
+              ? <button className="nav-login auth-logout" type="button" onClick={handleLogout}>Log out</button>
+              : <Link className="nav-login" to="/login" onClick={() => setMenuOpen(false)}>Log in</Link>}
+            <Link className="button button-dark nav-list-button" to="/list-equipment" onClick={() => setMenuOpen(false)}>List your equipment <ArrowRight size={15} /></Link>
           </div>
         </nav>
         <div className="header-actions">
-          <a className="nav-login" href="#login">Log in</a>
-          <a className="button button-dark nav-list-button" href="#list-equipment">List your equipment <ArrowRight size={15} /></a>
+          {isAuthenticated
+            ? <button className="nav-login auth-logout" type="button" onClick={handleLogout}>Log out</button>
+            : <Link className="nav-login" to="/login">Log in</Link>}
+          <Link className="button button-dark nav-list-button" to="/list-equipment">List your equipment <ArrowRight size={15} /></Link>
         </div>
       </div>
     </header>
@@ -212,7 +223,7 @@ function OwnerCallout() {
   return (
     <section className="owner-section" id="list-equipment">
       <div className="owner-image" role="img" aria-label="Agricultural fields ready for the growing season" />
-      <div className="owner-content"><p className="eyebrow">For equipment owners</p><h2>Your machine has<br />more <em>to give.</em></h2><p>Share the equipment you don't use every day. Help a nearby farmer get the job done, and earn a little more from what you own.</p><a href="#login" className="button button-dark">List your equipment <ArrowRight size={17} /></a><span className="owner-footnote"><ShieldCheck size={15} /> Listing tools are coming soon</span></div>
+      <div className="owner-content"><p className="eyebrow">For equipment owners</p><h2>Your machine has<br />more <em>to give.</em></h2><p>Share the equipment you don't use every day. Help a nearby farmer get the job done, and earn a little more from what you own.</p><Link to="/list-equipment" className="button button-dark">List your equipment <ArrowRight size={17} /></Link></div>
       <span className="owner-mark">GROW<br />TOGETHER</span>
     </section>
   )
@@ -224,7 +235,7 @@ export function Footer({ isMarketplace = false }) {
     <footer className="site-footer" id="about">
       <div className="page-wrap">
         <div className="footer-main"><div className="footer-brand-block"><Brand light /><p>A farmer-to-farmer equipment sharing initiative, built with care for Indian agriculture.</p><span className="footer-project">An EPICS project · VIT Bhopal</span></div>
-          <div className="footer-links"><div><h3>Explore</h3><Link to="/equipment">Browse equipment</Link><a href={`${homePath}#how-it-works`}>How it works</a><a href={`${homePath}#about`}>About Smart CHC</a></div><div><h3>Get involved</h3><a href={`${homePath}#list-equipment`}>List equipment</a><a href={`${homePath}#login`}>Log in</a><a href={`${homePath}#about`}>Contact the team</a></div></div>
+          <div className="footer-links"><div><h3>Explore</h3><Link to="/equipment">Browse equipment</Link><a href={`${homePath}#how-it-works`}>How it works</a><a href={`${homePath}#about`}>About Smart CHC</a></div><div><h3>Get involved</h3><Link to="/list-equipment">List equipment</Link><Link to="/register">Create an account</Link><Link to="/login">Log in</Link><a href={`${homePath}#about`}>Contact the team</a></div></div>
         </div>
         <div className="footer-bottom"><span>© 2026 Smart CHC · VIT Bhopal EPICS</span><span>Built for shared growth <Leaf size={14} /></span></div>
       </div>

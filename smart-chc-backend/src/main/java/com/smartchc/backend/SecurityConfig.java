@@ -50,6 +50,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/register", "/api/auth/login", "/api/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/equipment/pending").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/notifications", "/api/notifications/**").authenticated()
                 .requestMatchers("/api/governance/notifications", "/api/governance/notifications/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/my-listings").authenticated()

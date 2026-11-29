@@ -1,0 +1,1009 @@
+/* ============================================================
+   Smart CHC — My Rental Requests Dashboard
+   ============================================================ */
+
+.my-rentals-page {
+  min-height: 70vh;
+  background: var(--paper);
+  color: var(--ink);
+  padding-bottom: 88px;
+}
+
+/* ============================================================
+   1. EDITORIAL HEADER BAND
+   ============================================================ */
+.my-rentals-header-band {
+  background: #f2f1e8;
+  border-top: 1px solid #e4e5dc;
+  border-bottom: 1px solid #dfe2d7;
+  padding: 24px 0 34px;
+}
+
+.my-rentals-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  color: #7d8678;
+  font-size: 12px;
+}
+
+.my-rentals-breadcrumb a {
+  color: var(--forest);
+  font-weight: 500;
+  transition: color var(--motion-fast);
+}
+
+.my-rentals-breadcrumb a:hover {
+  color: var(--forest-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.my-rentals-header-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.my-rentals-header-copy {
+  max-width: 640px;
+}
+
+.my-rentals-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: #5c7154;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.my-rentals-eyebrow::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: var(--harvest, #b87c24);
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
+
+.my-rentals-header-copy h1 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.08;
+}
+
+.my-rentals-header-copy h1 em {
+  font-style: italic;
+  font-weight: 700;
+  color: #4b6948;
+}
+
+.my-rentals-lede {
+  max-width: 560px;
+  margin: 12px 0 0;
+  color: #566353;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.my-rentals-header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.my-rentals-browse-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--forest);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--motion-fast), transform var(--motion-fast);
+}
+
+.my-rentals-browse-cta:hover {
+  background: #23573b;
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   2. SUMMARY COUNTS STRIP
+   ============================================================ */
+.my-rentals-main {
+  padding-top: 28px;
+}
+
+.my-rentals-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.my-rentals-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 15px 16px;
+  border: 1px solid #dfe3d9;
+  border-radius: 8px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.my-rentals-stat-card:hover {
+  border-color: #aebca7;
+  background: #fbfcf9;
+}
+
+.my-rentals-stat-card.is-active {
+  border-color: var(--forest);
+  background: #f2f6ee;
+}
+
+.my-rentals-stat-label {
+  color: #6b7767;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.my-rentals-stat-value {
+  color: var(--forest-deep);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.my-rentals-stat-card.is-pending .my-rentals-stat-value {
+  color: #9b6416;
+}
+
+.my-rentals-stat-card.is-approved .my-rentals-stat-value {
+  color: #1f5c39;
+}
+
+.my-rentals-stat-card.is-rejected .my-rentals-stat-value {
+  color: #943d34;
+}
+
+/* ============================================================
+   3. FILTER TABS & FEEDBACK BANNERS
+   ============================================================ */
+.my-rentals-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e3e6dc;
+  margin-bottom: 22px;
+}
+
+.my-rentals-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.my-rentals-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.my-rentals-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #dde1d6;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #41503f;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.my-rentals-tab:hover {
+  border-color: #aebca7;
+  background: #f5f7f1;
+}
+
+.my-rentals-tab.is-active {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.my-rentals-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #eef1e9;
+  color: #4d5c4a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.my-rentals-tab.is-active .my-rentals-tab-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.my-rentals-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d7ddd1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--forest);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.my-rentals-refresh-btn:hover:not(:disabled) {
+  border-color: var(--forest);
+  background: #f6f8f4;
+}
+
+.my-rentals-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.my-rentals-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.my-rentals-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.my-rentals-banner.is-success {
+  border: 1px solid #c5ddc8;
+  background: #edf6ee;
+  color: #1f5434;
+}
+
+.my-rentals-banner.is-error {
+  border: 1px solid #ecc6bf;
+  background: #fcf1ef;
+  color: #8b382f;
+}
+
+.my-rentals-banner-close {
+  border: 0;
+  padding: 4px;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.my-rentals-banner-close:hover {
+  opacity: 1;
+}
+
+/* ============================================================
+   4. REQUEST CARDS
+   ============================================================ */
+.my-rentals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.my-rental-card {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #dfe3d9;
+  border-radius: 8px;
+  background: #ffffff;
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.my-rental-card:hover {
+  border-color: #c2cdb9;
+  box-shadow: 0 8px 22px rgba(22, 42, 28, 0.06);
+}
+
+.my-rental-media {
+  position: relative;
+  min-height: 196px;
+  background: #e7ebe1;
+  border-right: 1px solid #eceee7;
+}
+
+.my-rental-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.my-rental-media-fallback {
+  height: 100%;
+  min-height: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  background: #eaeee4;
+  color: #63745d;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.my-rental-category-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(251, 250, 246, 0.95);
+  color: var(--forest-deep);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.my-rental-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 22px;
+}
+
+.my-rental-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.my-rental-titles {
+  min-width: 0;
+}
+
+.my-rental-kicker {
+  margin: 0 0 4px;
+  color: #6d7968;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.my-rental-title {
+  margin: 0;
+  color: var(--forest-deep);
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.my-rental-title a {
+  transition: color var(--motion-fast);
+}
+
+.my-rental-title a:hover {
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.my-rental-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+}
+
+.my-rental-status-badge.is-pending {
+  border-color: #ead3a0;
+  background: #fbf2dd;
+  color: #825612;
+}
+
+.my-rental-status-badge.is-approved {
+  border-color: #c2dec6;
+  background: #e9f4ea;
+  color: #1f5c39;
+}
+
+.my-rental-status-badge.is-rejected {
+  border-color: #efc8c2;
+  background: #fbeae7;
+  color: #953b31;
+}
+
+.my-rental-status-badge.is-cancelled,
+.my-rental-status-badge.is-expired,
+.my-rental-status-badge.is-unknown {
+  border-color: #dcdfd6;
+  background: #f2f3ee;
+  color: #5b6359;
+}
+
+/* Metadata grid */
+.my-rental-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 16px 0 0;
+  padding: 14px 0;
+  border-top: 1px solid #eef0e9;
+  border-bottom: 1px solid #eef0e9;
+}
+
+.my-rental-details > div {
+  min-width: 0;
+}
+
+.my-rental-details dt {
+  margin: 0 0 4px;
+  color: #7c8677;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.65px;
+  text-transform: uppercase;
+}
+
+.my-rental-details dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #2f3e31;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.my-rental-details dd svg {
+  flex: 0 0 auto;
+  color: #74856c;
+}
+
+.my-rental-price {
+  color: var(--harvest, #b87c24) !important;
+  font-family: var(--font-display);
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+/* Optional note message */
+.my-rental-message {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-left: 2px solid var(--harvest-mid, #d99a3a);
+  border-radius: 0 6px 6px 0;
+  background: #f8f7f2;
+}
+
+.my-rental-message-label {
+  display: block;
+  margin-bottom: 3px;
+  color: #74806f;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.65px;
+  text-transform: uppercase;
+}
+
+.my-rental-message p {
+  margin: 0;
+  color: #4b5749;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Footer row */
+.my-rental-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.my-rental-footer-note {
+  color: #637060;
+  font-size: 12.5px;
+}
+
+.my-rental-footer-note.is-approved {
+  color: #255d3c;
+  font-weight: 500;
+}
+
+.my-rental-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.my-rental-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #ccd4c5;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--forest);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.my-rental-link-btn:hover {
+  border-color: var(--forest);
+  background: #f6f8f4;
+}
+
+.my-rental-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #e7c6c0;
+  border-radius: 6px;
+  background: #fdf6f5;
+  color: #953b31;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.my-rental-cancel-btn:hover:not(:disabled) {
+  border-color: #c87b72;
+  background: #faeae7;
+}
+
+.my-rental-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   5. SKELETONS, EMPTY & ERROR STATES
+   ============================================================ */
+.my-rental-skeleton-card {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #dfe3d9;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.my-rental-skeleton-media {
+  min-height: 196px;
+  background: linear-gradient(135deg, #e6eae0 60%, #ede9e0 100%);
+}
+
+.my-rental-skeleton-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.my-rental-skeleton-line {
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eaede4 25%, #f2f4ed 50%, #eaede4 75%);
+  background-size: 200% 100%;
+  animation: my-rental-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes my-rental-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.my-rental-skeleton-line.is-short  { width: 28%; }
+.my-rental-skeleton-line.is-title  { width: 58%; height: 20px; }
+.my-rental-skeleton-line.is-meta   { width: 82%; }
+.my-rental-skeleton-line.is-medium { width: 45%; }
+
+.my-rentals-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  min-height: 300px;
+  padding: 40px 24px;
+  border: 1px solid #dfe3d9;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.my-rentals-state-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef2e9;
+  color: var(--forest);
+}
+
+.my-rentals-state-icon.is-error {
+  background: #fbeae7;
+  color: #953b31;
+}
+
+.my-rentals-state-box h2 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.my-rentals-state-box p {
+  max-width: 440px;
+  margin: 0;
+  color: #5d695b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.my-rentals-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.my-rentals-state-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid #c6cfc0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--forest);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.my-rentals-state-btn:hover {
+  border-color: var(--forest);
+  background: #f6f8f4;
+}
+
+.my-rentals-state-btn.is-primary {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #ffffff;
+}
+
+.my-rentals-state-btn.is-primary:hover {
+  background: #23573b;
+}
+
+/* ============================================================
+   6. CANCEL CONFIRMATION DIALOG
+   ============================================================ */
+.my-rentals-dialog-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 32, 21, 0.56);
+}
+
+.my-rentals-dialog {
+  position: relative;
+  width: min(460px, 100%);
+  padding: 28px;
+  border: 1px solid #d9dfd3;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(12, 26, 17, 0.24);
+}
+
+.my-rentals-dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e2e6dc;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #5f6c5b;
+  cursor: pointer;
+}
+
+.my-rentals-dialog-close:hover:not(:disabled) {
+  border-color: var(--forest);
+  color: var(--forest-deep);
+}
+
+.my-rentals-dialog h2 {
+  margin: 0 0 10px;
+  color: var(--forest-deep);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.my-rentals-dialog-copy {
+  margin: 0 0 18px;
+  color: #566353;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.my-rentals-dialog-copy strong {
+  color: var(--forest-deep);
+}
+
+.my-rentals-dialog-error {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid #ecc6bf;
+  border-radius: 6px;
+  background: #fcf1ef;
+  color: #8b382f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.my-rentals-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.my-rentals-dialog-keep {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #ccd4c5;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--forest-deep);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.my-rentals-dialog-keep:hover:not(:disabled) {
+  border-color: var(--forest);
+  background: #f6f8f4;
+}
+
+.my-rentals-dialog-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  background: #8e382e;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.my-rentals-dialog-confirm:hover:not(:disabled) {
+  background: #a44136;
+}
+
+.my-rentals-dialog-keep:disabled,
+.my-rentals-dialog-confirm:disabled,
+.my-rentals-dialog-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.my-rentals-spin {
+  animation: my-rental-spin 1s linear infinite;
+}
+
+@keyframes my-rental-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+@media (max-width: 1050px) {
+  .my-rentals-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .my-rental-card,
+  .my-rental-skeleton-card {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+
+  .my-rental-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .my-rentals-header-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .my-rentals-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .my-rentals-tabs-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .my-rentals-refresh-btn {
+    align-self: flex-start;
+  }
+
+  .my-rental-card,
+  .my-rental-skeleton-card {
+    grid-template-columns: 1fr;
+  }
+
+  .my-rental-media,
+  .my-rental-skeleton-media {
+    height: 190px;
+    min-height: 190px;
+    border-right: 0;
+    border-bottom: 1px solid #eceee7;
+  }
+
+  .my-rental-media-fallback {
+    min-height: 190px;
+  }
+
+  .my-rental-body {
+    padding: 16px 18px;
+  }
+
+  .my-rental-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .my-rental-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .my-rentals-header-band {
+    padding: 18px 0 26px;
+  }
+
+  .my-rentals-header-copy h1 {
+    font-size: clamp(28px, 8vw, 36px);
+    letter-spacing: -1px;
+  }
+
+  .my-rental-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .my-rental-details {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .my-rentals-dialog {
+    padding: 22px 18px;
+  }
+
+  .my-rentals-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .my-rentals-dialog-keep,
+  .my-rentals-dialog-confirm {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -115,7 +115,9 @@ function NotificationCenter() {
     }
 
     setIsOpen(false)
-    if (notification?.relatedEquipmentId) {
+    if (notification?.type === 'EQUIPMENT_REMOVED') {
+      navigate('/my-listings')
+    } else if (notification?.relatedEquipmentId) {
       navigate(`/equipment/${encodeURIComponent(notification.relatedEquipmentId)}`)
     }
   }
@@ -164,12 +166,13 @@ function NotificationCenter() {
               {notifications.map((notification) => {
                 const approved = notification?.type === 'EQUIPMENT_APPROVED'
                 const rejected = notification?.type === 'EQUIPMENT_REJECTED'
-                const Icon = approved ? CircleCheck : rejected ? CircleX : Bell
-                const title = notification?.title || (approved ? 'Equipment approved' : notification?.type === 'EQUIPMENT_REJECTED' ? 'Equipment needs changes' : 'Smart CHC update')
+                const removed = notification?.type === 'EQUIPMENT_REMOVED'
+                const Icon = approved ? CircleCheck : (rejected || removed) ? CircleX : Bell
+                const title = notification?.title || (approved ? 'Equipment approved' : rejected ? 'Equipment needs changes' : removed ? 'Equipment Listing Removed' : 'Smart CHC update')
                 const message = notification?.message || 'There are no additional details for this notification.'
                 return (
                   <button
-                    className={`notification-item${notification?.read ? ' is-read' : ' is-unread'}${approved ? ' is-approved' : rejected ? ' is-rejected' : ''}`}
+                    className={`notification-item${notification?.read ? ' is-read' : ' is-unread'}${approved ? ' is-approved' : (rejected || removed) ? ' is-rejected' : ''}`}
                     type="button"
                     key={notification?.id || `${title}-${notification?.createdAt || ''}`}
                     onClick={() => handleNotificationClick(notification)}

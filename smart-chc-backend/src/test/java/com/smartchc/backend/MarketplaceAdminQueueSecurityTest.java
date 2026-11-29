@@ -13,9 +13,13 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.MediaType;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers=MarketplaceController.class)
@@ -52,5 +56,54 @@ class MarketplaceAdminQueueSecurityTest {
                 .andExpect(jsonPath("$.pageSize").value(10))
                 .andExpect(jsonPath("$.totalItems").value(0))
                 .andExpect(jsonPath("$.totalPages").value(0));
+    }
+
+    @Test void adminCatalogRequiresAdminRole() throws Exception {
+        mvc.perform(get("/api/admin/equipment"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/admin/equipment")
+                        .with(SecurityMockMvcRequestPostProcessors.user("farmer").roles("FARMER")))
+                .andExpect(status().isForbidden());
+
+        when(db.queryForObject(anyString(),eq(Long.class),any(),any())).thenReturn(0L);
+        when(db.queryForList(anyString(),any(Object[].class))).thenReturn(List.of());
+        mvc.perform(get("/api/admin/equipment")
+                        .with(SecurityMockMvcRequestPostProcessors.user("reviewer").roles("ADMIN"))
+                        .param("status","ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray());
+    }
+
+    @Test void removeListingRequiresAdminAndValidReason() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mvc.perform(post("/api/admin/equipment/{id}/remove", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Fraudulent listing\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(post("/api/admin/equipment/{id}/remove", id)
+                        .with(SecurityMockMvcRequestPostProcessors.user("farmer").roles("FARMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Fraudulent listing\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/admin/equipment/{id}/remove", id)
+                        .with(SecurityMockMvcRequestPostProcessors.user("reviewer").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(moderation);
+
+        when(moderation.removeListing(id, "Policy violation", "reviewer"))
+                .thenReturn(Map.of("id", id.toString(), "status", "REMOVED"));
+
+        mvc.perform(post("/api/admin/equipment/{id}/remove", id)
+                        .with(SecurityMockMvcRequestPostProcessors.user("reviewer").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Policy violation\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REMOVED"));
     }
 }

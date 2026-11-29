@@ -48,6 +48,49 @@ public class EquipmentModerationService {
         return db.queryForMap("SELECT * FROM equipment_listings WHERE id=?", equipmentId);
     }
 
+    @Transactional
+    public Map<String, Object> removeListing(UUID equipmentId, String reason, String adminEmail) {
+        if (reason == null || reason.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A removal reason is required");
+        }
+        String trimmedReason = reason.trim();
+        UUID adminId = userId(adminEmail);
+
+        Map<String, Object> listing;
+        try {
+            listing = db.queryForMap("SELECT id,owner_user_id,title,status,moderation_note FROM equipment_listings WHERE id=? FOR UPDATE", equipmentId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipment listing not found");
+        }
+
+        if ("REMOVED".equals(listing.get("status"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Equipment listing has already been removed");
+        }
+
+        UUID ownerId = (UUID) listing.get("owner_user_id");
+        String title = (String) listing.get("title");
+        int changed = db.update(
+                "UPDATE equipment_listings SET status='REMOVED',removed_by=?,removed_at=now(),removal_reason=?,updated_at=now() WHERE id=? AND status<>'REMOVED'",
+                adminId, trimmedReason, equipmentId);
+        if (changed != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Equipment listing has already been removed");
+        }
+
+        audit(adminId, "LISTING_REMOVED", equipmentId, trimmedReason, listing,
+                Map.of("status", "REMOVED", "removalReason", trimmedReason));
+        insertRemovalNotification(ownerId, equipmentId, title, trimmedReason);
+        return db.queryForMap("SELECT * FROM equipment_listings WHERE id=?", equipmentId);
+    }
+
+    private void insertRemovalNotification(UUID ownerId, UUID equipmentId, String title, String reason) {
+        String safeTitle = (title == null || title.isBlank()) ? "Equipment listing" : title;
+        String message = "Your equipment listing '" + safeTitle + "' has been removed by Smart CHC administration.\n\n"
+                + "Reason: " + reason + "\n\n"
+                + "If you believe this decision was made in error, please contact platform administration.";
+        db.update("INSERT INTO notifications(user_id,type,title,body,resource_type,resource_id,equipment_id) VALUES(?,?,?,?,?,?,?)",
+                ownerId, "EQUIPMENT_REMOVED", "Equipment Listing Removed", message, "equipment_listing", equipmentId, equipmentId);
+    }
+
     private void insertModerationNotification(UUID ownerId, UUID equipmentId, String title, boolean approved, String note) {
         String notificationType = approved ? "EQUIPMENT_APPROVED" : "EQUIPMENT_REJECTED";
         String notificationTitle = approved ? "Equipment listing approved" : "Equipment listing rejected";

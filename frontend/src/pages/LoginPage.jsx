@@ -3,6 +3,18 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthPageLayout from '../components/auth/AuthPageLayout.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
+const DEFAULT_POST_LOGIN_PATH = '/'
+
+function getSafeReturnPath(destination) {
+  const pathname = typeof destination?.pathname === 'string' ? destination.pathname : ''
+  if (!pathname.startsWith('/') || pathname.startsWith('//')) return DEFAULT_POST_LOGIN_PATH
+  if (pathname === '/login' || pathname === '/register') return DEFAULT_POST_LOGIN_PATH
+
+  const search = typeof destination?.search === 'string' ? destination.search : ''
+  const hash = typeof destination?.hash === 'string' ? destination.hash : ''
+  return `${pathname}${search}${hash}`
+}
+
 function LoginPage() {
   const { login, isAuthenticated, isLoading } = useAuth()
   const location = useLocation()
@@ -12,10 +24,7 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const destination = location.state?.from
-  const returnPath = destination
-    ? `${destination.pathname || ''}${destination.search || ''}${destination.hash || ''}`
-    : '/equipment'
+  const returnPath = getSafeReturnPath(location.state?.from)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -25,7 +34,7 @@ function LoginPage() {
     try {
       await login({ email: email.trim(), password })
       setPassword('')
-      navigate(returnPath || '/equipment', { replace: true })
+      navigate(returnPath, { replace: true, state: null })
     } catch (loginError) {
       setError(loginError?.status === 401
         ? 'Email or password was not accepted. Check your details and try again.'
@@ -39,7 +48,7 @@ function LoginPage() {
     return <AuthPageLayout eyebrow="Smart CHC account" title="Checking your session" description="Please wait while we restore your session." footerText="New to Smart CHC?" footerLinkText="Create an account" footerLinkTo="/register"><p role="status">Loading...</p></AuthPageLayout>
   }
 
-  if (isAuthenticated) return <Navigate to={returnPath || '/equipment'} replace />
+  if (isAuthenticated) return <Navigate to={returnPath} replace state={null} />
 
   return (
     <AuthPageLayout

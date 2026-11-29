@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { ArrowRight, ClipboardList, DoorOpen, LayoutDashboard, ListPlus, Package, UserRound } from 'lucide-react'
+import { ArrowRight, CalendarCheck, ClipboardList, DoorOpen, LayoutDashboard, ListPlus, Package, Tractor, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 function AccountMenuLink({ to, icon: Icon, children, onNavigate }) {
@@ -86,6 +86,11 @@ function AccountMenu() {
 
       {open && <div className="account-menu-popover" id="smart-chc-account-menu" role="menu" aria-label="Account options" ref={menuRef}>
         {isAuthenticated ? <>
+          <div className="account-menu-group" role="group" aria-label="Rentals">
+            <p className="account-menu-heading" aria-hidden="true">Rentals</p>
+            <AccountMenuLink to="/my-rentals" icon={Tractor} onNavigate={closeMenu}>My Rentals</AccountMenuLink>
+            <AccountMenuLink to="/my-rental-requests" icon={CalendarCheck} onNavigate={closeMenu}>My Rental Requests</AccountMenuLink>
+          </div>
           <div className="account-menu-group" role="group" aria-label="Equipment management">
             <p className="account-menu-heading" aria-hidden="true">Equipment management</p>
             <AccountMenuLink to="/list-equipment" icon={ListPlus} onNavigate={closeMenu}>List equipment</AccountMenuLink>

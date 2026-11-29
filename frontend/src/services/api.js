@@ -119,6 +119,62 @@ export function createRentalRequest(payload) {
   })
 }
 
+export function getMyRentalRequests() {
+  return request('/rental-requests/mine')
+}
+
+export function cancelRentalRequest(id) {
+  return request(`/rental-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST' })
+}
+
+export function getMyRentals() {
+  return request('/rentals/mine')
+}
+
+export function getRentalById(id) {
+  return request(`/rentals/${encodeURIComponent(id)}`)
+}
+
+export function recordRentalHandover(id, payload = {}) {
+  return request(`/rentals/${encodeURIComponent(id)}/handover`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function recordRentalReturn(id, payload = {}) {
+  return request(`/rentals/${encodeURIComponent(id)}/return`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function cancelRental(id, payload) {
+  return request(`/rentals/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload ?? {}),
+  })
+}
+
+export function getRentalExtensions(id) {
+  return request(`/rentals/${encodeURIComponent(id)}/extensions`)
+}
+
+export function requestRentalExtension(id, payload) {
+  return request(`/rentals/${encodeURIComponent(id)}/extensions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getRentalConditionRecords(id) {
+  return request(`/rentals/${encodeURIComponent(id)}/condition-records`)
+}
+
 export function getOwnerRentalRequests() {
   return request('/owner/rental-requests')
 }
@@ -161,11 +217,26 @@ export function getPendingEquipment(page = 0, size = 20) {
   return request(`/admin/equipment/pending${query ? `?${query}` : ''}`)
 }
 
+export function getAdminEquipment(status = '', page = 0, size = 20) {
+  const params = { page, size }
+  if (status) params.status = status
+  const query = toSearchParams(params)
+  return request(`/admin/equipment${query ? `?${query}` : ''}`)
+}
+
 export function moderateEquipment(id, decision) {
   return request(`/admin/equipment/${encodeURIComponent(id)}/moderation`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(decision),
+  })
+}
+
+export function removeEquipmentListing(id, reason) {
+  return request(`/admin/equipment/${encodeURIComponent(id)}/remove`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
   })
 }
 

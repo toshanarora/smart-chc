@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, Check, MapPin, Tractor } from 'lucide-react'
+import { ArrowRight, Check, MapPin, Tractor } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 function EquipmentCard({ item }) {
@@ -21,33 +21,47 @@ function EquipmentCard({ item }) {
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="market-card-image-fallback" role="img" aria-label="Equipment image unavailable">
-            <Tractor size={38} strokeWidth={1.35} aria-hidden="true" />
-            <span>Equipment photo unavailable</span>
+          <div className="market-card-image-fallback" role="img" aria-label={`${item.name} image unavailable`}>
+            <Tractor size={36} strokeWidth={1.35} aria-hidden="true" />
+            <span>{item.category || 'Equipment listing'}</span>
           </div>
         )}
-        <span className="market-demo-tag">Rental listing</span>
         <span className="market-category-tag">{item.category || 'Equipment'}</span>
+        {item.condition && <span className="market-condition-tag">{item.condition}</span>}
       </div>
+
       <div className="market-card-content">
         <div className="market-card-title-row">
-          <div>
+          <div className="market-card-titles">
             {brandModel && <p className="market-brand-model">{brandModel}</p>}
             <h3>{item.name}</h3>
           </div>
           <p className="market-rate">
-            <strong>{Number.isFinite(item.rate) ? `₹${item.rate.toLocaleString('en-IN')}` : 'Rate unavailable'}</strong>
+            <strong>{Number.isFinite(item.rate) ? `₹${item.rate.toLocaleString('en-IN')}` : 'Rate N/A'}</strong>
             {Number.isFinite(item.rate) && <span>/ {rateUnit}</span>}
           </p>
         </div>
-        <p className="market-location"><MapPin size={15} /> {item.location || 'Location not specified'}</p>
-        <div className="market-card-meta">
-          {item.specification && <span>{item.specification}</span>}
-          {item.ownerOperated && <span><Check size={12} /> Owner operated</span>}
-          {item.deliveryAvailable && <span><Check size={12} /> Delivery may be arranged</span>}
-        </div>
+
+        <p className="market-location">
+          <MapPin size={14} aria-hidden="true" />
+          <span>{item.location || 'Location not specified'}</span>
+        </p>
+
+        {(item.specification || item.ownerOperated || item.deliveryAvailable) && (
+          <div className="market-card-meta">
+            {item.specification && <span>{item.specification}</span>}
+            {item.ownerOperated && (
+              <span><Check size={12} aria-hidden="true" /> Owner operated</span>
+            )}
+            {item.deliveryAvailable && (
+              <span><Check size={12} aria-hidden="true" /> Delivery available</span>
+            )}
+          </div>
+        )}
+
         <Link className="market-view-button" to={`/equipment/${item.id}`} aria-label={`View details for ${item.name}`}>
-          View details <ArrowUpRight size={16} />
+          <span>View details</span>
+          <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </article>

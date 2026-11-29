@@ -45,14 +45,23 @@ function ListingImage({ listing }) {
   )
 }
 
+function formatRemovedDate(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(date)
+}
+
 function ListingCard({ item }) {
   const brandModel = [item.brand, item.model].filter(Boolean).join(' · ')
   const year = item.year === null || item.year === undefined || item.year === '' ? '' : String(item.year)
   const statusValue = typeof item.status === 'string' ? item.status.toLowerCase() : ''
-  const knownStatuses = ['pending_review', 'active', 'rejected', 'draft', 'paused']
+  const knownStatuses = ['pending_review', 'active', 'rejected', 'draft', 'paused', 'removed']
   const statusClass = knownStatuses.includes(statusValue) ? statusValue : 'unknown'
   const location = typeof item.location === 'string' ? item.location.trim() : ''
   const rateUnit = item.rateUnit ? String(item.rateUnit).replaceAll('_', ' ').toLowerCase() : ''
+  const removedDateText = formatRemovedDate(item.removedAt)
 
   return (
     <article className="my-listing-card">
@@ -74,6 +83,10 @@ function ListingCard({ item }) {
           <strong>Admin feedback</strong>
           <p>{typeof item.moderationNote === 'string' && item.moderationNote.trim() ? item.moderationNote : 'No rejection reason was provided. You can still correct the details and resubmit this listing.'}</p>
           {item.id && <Link className="my-listing-resubmit" to={`/list-equipment?resubmit=${encodeURIComponent(item.id)}`}>Edit &amp; Resubmit <ArrowRight size={15} /></Link>}
+        </div>}
+        {statusValue === 'removed' && <div className="my-listing-removed" role="note">
+          <strong>Removed by administration{removedDateText ? ` · ${removedDateText}` : ''}</strong>
+          <p>{typeof item.removalReason === 'string' && item.removalReason.trim() ? `Reason: ${item.removalReason}` : 'This listing was removed by Smart CHC administration and is no longer publicly visible.'}</p>
         </div>}
         <div className="my-listing-facts">
           {item.condition && <span><small>Condition</small>{String(item.condition).toLowerCase()}</span>}

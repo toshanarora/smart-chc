@@ -20,6 +20,19 @@ public class MarketplaceController {
     public MarketplaceController(JdbcTemplate db,EquipmentModerationService moderation) { this.db=db; this.moderation=moderation; }
     public MarketplaceController(JdbcTemplate db) { this(db,new EquipmentModerationService(db)); }
     @GetMapping("/api/categories") public List<Map<String,Object>> categories() { return db.queryForList("SELECT id,name,slug FROM equipment_categories WHERE active ORDER BY sort_order,name"); }
+    @GetMapping("/api/admin/equipment") @PreAuthorize("hasRole('ADMIN')") public PendingEquipmentPage adminEquipment(@RequestParam(required=false) String status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        if(page<0) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"page must be zero or greater");
+        if(size<1||size>50) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"size must be between 1 and 50");
+        String normalizedStatus=status==null||status.isBlank()?null:status.trim().toUpperCase(Locale.ROOT);
+        if(normalizedStatus!=null&&!Set.of("DRAFT","PENDING_REVIEW","ACTIVE","REJECTED","PAUSED","REMOVED").contains(normalizedStatus)) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Unsupported listing status filter");
+        }
+        long totalItems=Objects.requireNonNullElse(db.queryForObject("SELECT count(*) FROM equipment_listings WHERE (CAST(? AS text) IS NULL OR status=CAST(? AS text))",Long.class,normalizedStatus,normalizedStatus),0L);
+        long offset=(long)page*size;
+        List<Map<String,Object>> items=db.queryForList("SELECT e.id,e.title,e.description,c.name AS category,e.rate_amount AS \"rateAmount\",e.rate_unit AS \"rateUnit\",e.currency,e.condition,e.status,e.brand,e.model,e.year,a.district AS location,(SELECT i.storage_key FROM equipment_images i WHERE i.equipment_id=e.id ORDER BY i.is_primary DESC,i.display_order LIMIT 1) AS \"primaryImageKey\",e.moderation_note AS \"moderationNote\",e.removal_reason AS \"removalReason\",e.removed_at AS \"removedAt\",e.created_at AS \"createdAt\",p.display_name AS \"ownerDisplayName\" FROM equipment_listings e JOIN equipment_categories c ON c.id=e.category_id LEFT JOIN farmer_addresses a ON a.id=e.address_id LEFT JOIN farmer_profiles p ON p.user_id=e.owner_user_id WHERE (CAST(? AS text) IS NULL OR e.status=CAST(? AS text)) ORDER BY e.created_at DESC,e.id DESC LIMIT ? OFFSET ?",normalizedStatus,normalizedStatus,size,offset);
+        long totalPages=totalItems/size+(totalItems%size==0?0:1);
+        return new PendingEquipmentPage(items,page,size,totalItems,totalPages);
+    }
     @GetMapping("/api/admin/equipment/pending") @PreAuthorize("hasRole('ADMIN')") public PendingEquipmentPage pendingEquipment(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
         if(page<0) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"page must be zero or greater");
         if(size<1||size>50) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"size must be between 1 and 50");
@@ -31,7 +44,7 @@ public class MarketplaceController {
     }
     @GetMapping("/api/my-listings") public List<Map<String,Object>> myListings(Authentication auth) {
         UUID owner=userId(auth);
-        return db.queryForList("SELECT e.id,e.category_id AS \"categoryId\",e.address_id AS \"addressId\",e.specifications::text AS \"specifications\",e.moderation_note AS \"moderationNote\",e.operator_available AS \"operatorAvailable\",e.delivery_available AS \"deliveryAvailable\",e.title,e.description,c.name AS category,e.rate_amount AS \"rateAmount\",e.rate_unit AS \"rateUnit\",e.currency,e.condition,e.status,e.brand,e.model,e.year,a.district AS location,(SELECT i.storage_key FROM equipment_images i WHERE i.equipment_id=e.id ORDER BY i.is_primary DESC,i.display_order LIMIT 1) AS \"image\",e.created_at AS \"createdAt\" FROM equipment_listings e JOIN equipment_categories c ON c.id=e.category_id LEFT JOIN farmer_addresses a ON a.id=e.address_id WHERE e.owner_user_id=? ORDER BY e.created_at DESC",owner);
+        return db.queryForList("SELECT e.id,e.category_id AS \"categoryId\",e.address_id AS \"addressId\",e.specifications::text AS \"specifications\",e.moderation_note AS \"moderationNote\",e.removal_reason AS \"removalReason\",e.removed_at AS \"removedAt\",e.operator_available AS \"operatorAvailable\",e.delivery_available AS \"deliveryAvailable\",e.title,e.description,c.name AS category,e.rate_amount AS \"rateAmount\",e.rate_unit AS \"rateUnit\",e.currency,e.condition,e.status,e.brand,e.model,e.year,a.district AS location,(SELECT i.storage_key FROM equipment_images i WHERE i.equipment_id=e.id ORDER BY i.is_primary DESC,i.display_order LIMIT 1) AS \"image\",e.created_at AS \"createdAt\" FROM equipment_listings e JOIN equipment_categories c ON c.id=e.category_id LEFT JOIN farmer_addresses a ON a.id=e.address_id WHERE e.owner_user_id=? ORDER BY e.created_at DESC",owner);
     }
     @GetMapping("/api/equipment") public List<Map<String,Object>> search(@RequestParam(required=false) UUID categoryId,@RequestParam(required=false) String district,@RequestParam(required=false) BigDecimal maxRate,@RequestParam(required=false) String q,@RequestParam(required=false) LocalDate startDate,@RequestParam(required=false) LocalDate endDate) {
         if((startDate==null)!=(endDate==null) || (startDate!=null&&endDate.isBefore(startDate))) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Provide a valid startDate and endDate together");
@@ -81,6 +94,9 @@ public class MarketplaceController {
     @PatchMapping("/api/admin/equipment/{id}/moderation") @PreAuthorize("hasRole('ADMIN')") public Map<String,Object> moderate(@PathVariable UUID id,@Valid @RequestBody ModerationRequest r,Authentication auth) {
         return moderation.moderate(id,r.approved(),r.note(),auth.getName());
     }
+    @PostMapping("/api/admin/equipment/{id}/remove") @PreAuthorize("hasRole('ADMIN')") public Map<String,Object> remove(@PathVariable UUID id,@Valid @RequestBody RemovalRequest r,Authentication auth) {
+        return moderation.removeListing(id,r.reason(),auth.getName());
+    }
     private UUID userId(Authentication a) { return db.queryForObject("SELECT id FROM users WHERE email=?",UUID.class,a.getName()); }
     private void requireOwnedAddress(UUID addressId,UUID owner) { if(addressId!=null&&!db.queryForObject("SELECT EXISTS(SELECT 1 FROM farmer_addresses WHERE id=? AND user_id=?)",Boolean.class,addressId,owner)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"The selected address does not belong to this account"); }
     private void requireActiveCategory(UUID categoryId) { if(!db.queryForObject("SELECT EXISTS(SELECT 1 FROM equipment_categories WHERE id=? AND active)",Boolean.class,categoryId)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Unknown or inactive equipment category"); }
@@ -102,6 +118,7 @@ public class MarketplaceController {
     public record ListingRequest(@NotNull UUID categoryId,UUID addressId,@NotBlank @Size(max=160) String title,@Size(max=5000) String description,@Size(max=100) String brand,@Size(max=100) String model,@Min(1900) @Max(2200) Integer year,@NotBlank @Pattern(regexp="NEW|EXCELLENT|GOOD|FAIR") String condition,@NotNull @DecimalMin("0.01") BigDecimal rateAmount,Boolean operatorAvailable,Boolean deliveryAvailable,Map<String,Object> specifications) {}
     public record ImageRequest(@NotBlank String storageKey,String altText,@Min(0) short displayOrder,boolean primary) {}
     public record ModerationRequest(boolean approved,@Size(max=2000) String note) {}
+    public record RemovalRequest(@NotBlank @Size(max=2000) String reason) {}
     public record PendingEquipmentPage(List<Map<String,Object>> items,int currentPage,int pageSize,long totalItems,long totalPages) {}
     public record EquipmentResubmissionResponse(UUID id,String title,String description,String category,BigDecimal rateAmount,String rateUnit,String currency,String condition,String status,String brand,String model,Integer year,String location,java.time.Instant createdAt,java.time.Instant updatedAt) {}
     public record EquipmentImage(String storageKey,String altText,short displayOrder,boolean primary) {}

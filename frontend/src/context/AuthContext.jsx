@@ -1,12 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { getCurrentUser, loginUser } from '../services/api.js'
 import { clearAuthSession, getAuthSession, setAuthSession, UNAUTHORIZED_EVENT } from '../services/authSession.js'
 
 const AuthContext = createContext(null)
+const PROTECTED_ROUTE_PATHS = [
+  '/list-equipment',
+  '/my-listings',
+  '/my-rental-requests',
+  '/my-rentals',
+  '/incoming-rental-requests',
+  '/admin',
+]
+
+function isProtectedPath(pathname) {
+  return PROTECTED_ROUTE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+}
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
+  const navigate = useNavigate()
 
   useEffect(() => {
     let active = true
@@ -40,6 +54,9 @@ export function AuthProvider({ children }) {
 
     function handleUnauthorized() {
       setSession(null)
+      if (typeof window !== 'undefined' && isProtectedPath(window.location.pathname)) {
+        navigate('/login', { replace: true, state: null })
+      }
     }
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
@@ -47,7 +64,7 @@ export function AuthProvider({ children }) {
       active = false
       window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
     }
-  }, [])
+  }, [navigate])
 
   const login = useCallback(async (credentials) => {
     const response = await loginUser(credentials)
@@ -73,7 +90,10 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     clearAuthSession()
     setSession(null)
-  }, [])
+    if (typeof window !== 'undefined' && isProtectedPath(window.location.pathname)) {
+      navigate('/login', { replace: true, state: null })
+    }
+  }, [navigate])
 
   useEffect(() => {
     if (!session?.expiresAt) return undefined

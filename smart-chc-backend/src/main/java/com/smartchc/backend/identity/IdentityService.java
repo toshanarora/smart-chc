@@ -8,6 +8,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -24,7 +26,9 @@ public class IdentityService implements UserDetailsService {
         return profile(id);
     }
     public Profile profile(UUID id) {
-        return db.queryForObject("SELECT u.id,u.email,u.phone,p.display_name FROM users u JOIN farmer_profiles p ON p.user_id=u.id WHERE u.id=?",(rs,n)->new Profile(rs.getObject("id",UUID.class),rs.getString("email"),rs.getString("phone"),rs.getString("display_name")),id);
+        Map<String,Object> user=db.queryForMap("SELECT u.id,u.email,u.phone,p.display_name FROM users u JOIN farmer_profiles p ON p.user_id=u.id WHERE u.id=?",id);
+        String email=(String)user.get("email");
+        return new Profile((UUID)user.get("id"),email,(String)user.get("phone"),(String)user.get("display_name"),roleCodes(email));
     }
     public Profile byEmail(String email) {
         UUID id=db.queryForObject("SELECT id FROM users WHERE email=?",UUID.class,email.trim().toLowerCase()); return profile(id);
@@ -48,7 +52,7 @@ public class IdentityService implements UserDetailsService {
        @jakarta.validation.constraints.Email @jakarta.validation.constraints.NotBlank String email,
        @jakarta.validation.constraints.Size(max=20) String phone,
        @jakarta.validation.constraints.Size(min=10,max=72) String password) {}
-    public record Profile(UUID id,String email,String phone,String displayName) {}
+    public record Profile(UUID id,String email,String phone,String displayName,List<String> roles) {}
     public record ProfileUpdate(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=120) String displayName,@jakarta.validation.constraints.Size(max=2000) String about,@jakarta.validation.constraints.Size(max=12) String preferredLanguage) {}
     public record LoginRequest(@jakarta.validation.constraints.Email @jakarta.validation.constraints.NotBlank String email,@jakarta.validation.constraints.NotBlank String password) {}
 }

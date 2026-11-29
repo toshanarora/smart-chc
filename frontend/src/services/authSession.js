@@ -17,7 +17,10 @@ export function getAuthSession() {
       return null
     }
 
-    return session
+    return {
+      ...session,
+      user: { ...session.user, roles: Array.isArray(session.user.roles) ? session.user.roles : [] },
+    }
   } catch {
     clearAuthSession()
     return null
@@ -25,7 +28,10 @@ export function getAuthSession() {
 }
 
 export function setAuthSession(session) {
-  window.sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session))
+  const normalized = session?.user
+    ? { ...session, user: { ...session.user, roles: Array.isArray(session.user.roles) ? session.user.roles : [] } }
+    : session
+  window.sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(normalized))
 }
 
 export function clearAuthSession() {

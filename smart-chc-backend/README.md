@@ -32,8 +32,8 @@ The API is stateless and uses bearer headers, so CSRF protection is disabled for
 | Area | Routes |
 |---|---|
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, authenticated `GET/PATCH /api/auth/me` |
-| Catalog | `GET /api/categories`, `GET /api/equipment` (filters: `categoryId`, `district`, `maxRate`, `q`, optional paired `startDate`/`endDate`), `GET /api/equipment/{id}`, authenticated `POST /api/equipment`, `PUT /api/equipment/{id}`, `POST /api/equipment/{id}/images` |
-| Moderation | Admin `PATCH /api/admin/equipment/{id}/moderation` |
+| Catalog | `GET /api/categories`, `GET /api/equipment` (filters: `categoryId`, `district`, `maxRate`, `q`, optional paired `startDate`/`endDate`), `GET /api/equipment/{id}`, authenticated `GET /api/my-listings` (current user's listings across all statuses), `POST /api/equipment`, `PUT /api/equipment/{id}`, `POST /api/equipment/{id}/images` |
+| Moderation | Admin `GET /api/admin/equipment/pending` (optional `page`, default `0`; `size`, default `20`, maximum `50`), admin `PATCH /api/admin/equipment/{id}/moderation` |
 | Addresses | Authenticated `GET/POST /api/addresses`, `PUT/DELETE /api/addresses/{id}` |
 | Availability | `GET /api/equipment/{id}/availability?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`; owner `POST/DELETE /api/equipment/{id}/blocked-periods...` |
 | Requests | `POST /api/rental-requests`, `GET /api/rental-requests/mine`, renter `POST /api/rental-requests/{id}/cancel`, owner `GET /api/owner/rental-requests`, owner `POST /api/rental-requests/{id}/approve` or `/reject` |

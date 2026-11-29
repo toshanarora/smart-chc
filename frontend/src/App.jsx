@@ -6,14 +6,17 @@ import ApiTest from './components/common/ApiTest.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import ListEquipmentPage from './pages/ListEquipmentPage.jsx'
+import MyListingsPage from './pages/MyListingsPage.jsx'
+import AdminDashboardPage from './pages/AdminDashboardPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 
-function ProtectedRoute({ children }) {
-  const { isAuthenticated, isLoading } = useAuth()
+function ProtectedRoute({ children, requiredRole }) {
+  const { isAuthenticated, isLoading, hasRole } = useAuth()
   const location = useLocation()
 
   if (isLoading) return <main className="listing-access-loading" role="status">Checking your session...</main>
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />
+  if (requiredRole && !hasRole(requiredRole)) return <Navigate to="/" replace />
   return children
 }
 
@@ -27,6 +30,8 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/list-equipment" element={<ProtectedRoute><ListEquipmentPage /></ProtectedRoute>} />
+      <Route path="/my-listings" element={<ProtectedRoute><MyListingsPage /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute requiredRole="ADMIN"><AdminDashboardPage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.util.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +17,19 @@ public class MarketplaceController {
     private final JdbcTemplate db;
     public MarketplaceController(JdbcTemplate db) { this.db=db; }
     @GetMapping("/api/categories") public List<Map<String,Object>> categories() { return db.queryForList("SELECT id,name,slug FROM equipment_categories WHERE active ORDER BY sort_order,name"); }
+    @GetMapping("/api/admin/equipment/pending") @PreAuthorize("hasRole('ADMIN')") public PendingEquipmentPage pendingEquipment(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        if(page<0) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"page must be zero or greater");
+        if(size<1||size>50) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"size must be between 1 and 50");
+        long totalItems=Objects.requireNonNullElse(db.queryForObject("SELECT count(*) FROM equipment_listings WHERE status='PENDING_REVIEW'",Long.class),0L);
+        long offset=(long)page*size;
+        List<Map<String,Object>> items=db.queryForList("SELECT e.id,e.title,e.description,c.name AS category,e.rate_amount AS \"rateAmount\",e.rate_unit AS \"rateUnit\",e.currency,e.condition,e.status,e.brand,e.model,e.year,a.district AS location,(SELECT i.storage_key FROM equipment_images i WHERE i.equipment_id=e.id ORDER BY i.is_primary DESC,i.display_order LIMIT 1) AS \"primaryImageKey\",e.created_at AS \"createdAt\",p.display_name AS \"ownerDisplayName\" FROM equipment_listings e JOIN equipment_categories c ON c.id=e.category_id LEFT JOIN farmer_addresses a ON a.id=e.address_id LEFT JOIN farmer_profiles p ON p.user_id=e.owner_user_id WHERE e.status='PENDING_REVIEW' ORDER BY e.created_at DESC,e.id DESC LIMIT ? OFFSET ?",size,offset);
+        long totalPages=totalItems/size+(totalItems%size==0?0:1);
+        return new PendingEquipmentPage(items,page,size,totalItems,totalPages);
+    }
+    @GetMapping("/api/my-listings") public List<Map<String,Object>> myListings(Authentication auth) {
+        UUID owner=userId(auth);
+        return db.queryForList("SELECT e.id,e.title,e.description,c.name AS category,e.rate_amount AS \"rateAmount\",e.rate_unit AS \"rateUnit\",e.currency,e.condition,e.status,e.brand,e.model,e.year,a.district AS location,(SELECT i.storage_key FROM equipment_images i WHERE i.equipment_id=e.id ORDER BY i.is_primary DESC,i.display_order LIMIT 1) AS \"image\",e.created_at AS \"createdAt\" FROM equipment_listings e JOIN equipment_categories c ON c.id=e.category_id LEFT JOIN farmer_addresses a ON a.id=e.address_id WHERE e.owner_user_id=? ORDER BY e.created_at DESC",owner);
+    }
     @GetMapping("/api/equipment") public List<Map<String,Object>> search(@RequestParam(required=false) UUID categoryId,@RequestParam(required=false) String district,@RequestParam(required=false) BigDecimal maxRate,@RequestParam(required=false) String q,@RequestParam(required=false) LocalDate startDate,@RequestParam(required=false) LocalDate endDate) {
         if((startDate==null)!=(endDate==null) || (startDate!=null&&endDate.isBefore(startDate))) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Provide a valid startDate and endDate together");
         return db.queryForList("SELECT e.id,e.title,e.brand,e.model,e.condition,e.rate_amount AS rate,e.rate_unit,e.operator_available AS \"ownerOperated\",e.delivery_available AS \"deliveryAvailable\",c.name AS category,a.district,a.state, (SELECT storage_key FROM equipment_images i WHERE i.equipment_id=e.id ORDER BY i.is_primary DESC,i.display_order LIMIT 1) AS image FROM equipment_listings e JOIN equipment_categories c ON c.id=e.category_id LEFT JOIN farmer_addresses a ON a.id=e.address_id WHERE e.status='ACTIVE' AND (CAST(? AS uuid) IS NULL OR e.category_id=CAST(? AS uuid)) AND (CAST(? AS text) IS NULL OR lower(a.district)=lower(CAST(? AS text))) AND (CAST(? AS numeric) IS NULL OR e.rate_amount<=CAST(? AS numeric)) AND (CAST(? AS text) IS NULL OR e.title ILIKE '%'||CAST(? AS text)||'%' OR e.brand ILIKE '%'||CAST(? AS text)||'%' OR e.model ILIKE '%'||CAST(? AS text)||'%') AND (CAST(? AS date) IS NULL OR NOT EXISTS (SELECT 1 FROM equipment_blocked_periods bp WHERE bp.equipment_id=e.id AND bp.start_date<=CAST(? AS date) AND bp.end_date>=CAST(? AS date)) AND NOT EXISTS (SELECT 1 FROM rentals rr WHERE rr.equipment_id=e.id AND rr.status IN ('SCHEDULED','ACTIVE') AND rr.start_date<=CAST(? AS date) AND rr.planned_end_date>=CAST(? AS date))) ORDER BY e.created_at DESC LIMIT 100",categoryId,categoryId,district,district,maxRate,maxRate,q,q,q,q,startDate,endDate,startDate,endDate,startDate);
@@ -67,6 +81,7 @@ public class MarketplaceController {
     public record ListingRequest(@NotNull UUID categoryId,UUID addressId,@NotBlank @Size(max=160) String title,@Size(max=5000) String description,@Size(max=100) String brand,@Size(max=100) String model,@Min(1900) @Max(2200) Integer year,@NotBlank @Pattern(regexp="NEW|EXCELLENT|GOOD|FAIR") String condition,@NotNull @DecimalMin("0.01") BigDecimal rateAmount,Boolean operatorAvailable,Boolean deliveryAvailable,Map<String,Object> specifications) {}
     public record ImageRequest(@NotBlank String storageKey,String altText,@Min(0) short displayOrder,boolean primary) {}
     public record ModerationRequest(boolean approved,String note) {}
+    public record PendingEquipmentPage(List<Map<String,Object>> items,int currentPage,int pageSize,long totalItems,long totalPages) {}
     public record EquipmentImage(String storageKey,String altText,short displayOrder,boolean primary) {}
     public record EquipmentDetail(UUID id,String title,String description,String brand,String model,Integer year,String condition,Map<String,Object> specifications,BigDecimal rateAmount,String rateUnit,String currency,boolean operatorAvailable,boolean deliveryAvailable,String category,String district,String state,List<EquipmentImage> images) {}
 }

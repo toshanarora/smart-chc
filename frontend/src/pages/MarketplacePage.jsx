@@ -178,7 +178,7 @@ function MarketplacePage() {
           </div>
         </div>
       </main>
-      <Footer isMarketplace />
+      <Footer />
     </>
   )
 }

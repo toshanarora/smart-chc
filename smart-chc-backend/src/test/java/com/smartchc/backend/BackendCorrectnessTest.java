@@ -83,6 +83,35 @@ class BackendCorrectnessTest {
         assertTrue(Arrays.asList(args.getValue()).contains("PENDING_REVIEW"));
     }
 
+    @Test void pendingModerationQueueUsesBoundedNewestFirstPagination() {
+        when(db.queryForObject("SELECT count(*) FROM equipment_listings WHERE status='PENDING_REVIEW'",Long.class)).thenReturn(5L);
+        List<Map<String,Object>> rows=List.of(row("id",equipment,"status","PENDING_REVIEW"));
+        when(db.queryForList(anyString(),any(Object[].class))).thenReturn(rows);
+
+        var result=new MarketplaceController(db).pendingEquipment(1,2);
+
+        assertEquals(rows,result.items());
+        assertEquals(1,result.currentPage());
+        assertEquals(2,result.pageSize());
+        assertEquals(5,result.totalItems());
+        assertEquals(3,result.totalPages());
+        ArgumentCaptor<String> sql=ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> args=ArgumentCaptor.forClass(Object[].class);
+        verify(db).queryForList(sql.capture(),args.capture());
+        assertTrue(sql.getValue().contains("WHERE e.status='PENDING_REVIEW'"));
+        assertTrue(sql.getValue().contains("ORDER BY e.created_at DESC,e.id DESC"));
+        assertTrue(sql.getValue().endsWith("LIMIT ? OFFSET ?"));
+        assertArrayEquals(new Object[]{2,2L},args.getValue());
+    }
+
+    @Test void pendingModerationQueueRejectsInvalidPaginationBeforeQuerying() {
+        var controller=new MarketplaceController(db);
+        assertEquals(400,assertThrows(ResponseStatusException.class,()->controller.pendingEquipment(-1,20)).getStatusCode().value());
+        assertEquals(400,assertThrows(ResponseStatusException.class,()->controller.pendingEquipment(0,0)).getStatusCode().value());
+        assertEquals(400,assertThrows(ResponseStatusException.class,()->controller.pendingEquipment(0,51)).getStatusCode().value());
+        verifyNoInteractions(db);
+    }
+
     @Test void unavailableAndMissingListingsAreNotReportedAsAvailable() {
         when(db.queryForObject(contains("equipment_listings"),eq(Boolean.class),any(Object[].class))).thenReturn(false);
         assertThrows(ResponseStatusException.class,()->new AvailabilityController(db).availability(equipment,LocalDate.now(),LocalDate.now()));

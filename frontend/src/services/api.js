@@ -106,6 +106,15 @@ export function getEquipment(params = {}) {
   return request(`/equipment${query ? `?${query}` : ''}`, { authenticated: false })
 }
 
+export function getMyListings() {
+  return request('/my-listings')
+}
+
+export function getPendingEquipment(page = 0, size = 20) {
+  const query = toSearchParams({ page, size })
+  return request(`/admin/equipment/pending${query ? `?${query}` : ''}`)
+}
+
 export function getEquipmentById(id) {
   return request(`/equipment/${encodeURIComponent(id)}`, { authenticated: false })
 }

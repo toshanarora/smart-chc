@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import EquipmentSearch from '../components/common/EquipmentSearch.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import {
@@ -11,7 +11,6 @@ import {
   MapPin,
   Menu,
   Search,
-  ShieldCheck,
   Sprout,
   Tractor,
   Wheat,
@@ -70,7 +69,7 @@ function Brand({ light = false }) {
 
 export function Header({ activePage = 'Home' }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { isAuthenticated, logout } = useAuth()
+  const { isAuthenticated, hasRole, logout } = useAuth()
 
   function handleLogout() {
     logout()
@@ -87,8 +86,10 @@ export function Header({ activePage = 'Home' }) {
         <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
           <Link className={activePage === 'Home' ? 'nav-current' : ''} to="/" onClick={() => setMenuOpen(false)}>Home</Link>
           <Link className={activePage === 'Browse' ? 'nav-current' : ''} to="/equipment" onClick={() => setMenuOpen(false)}>Browse equipment</Link>
-          <a href={activePage === 'Browse' ? '/#how-it-works' : '#how-it-works'} onClick={() => setMenuOpen(false)}>How it works</a>
-          <a href={activePage === 'Browse' ? '/#about' : '#about'} onClick={() => setMenuOpen(false)}>About</a>
+          {isAuthenticated && <Link className={activePage === 'My Listings' ? 'nav-current' : ''} to="/my-listings" onClick={() => setMenuOpen(false)}>My Listings</Link>}
+          {isAuthenticated && hasRole('ADMIN') && <Link className={activePage === 'Admin Dashboard' ? 'nav-current' : ''} to="/admin" onClick={() => setMenuOpen(false)}>Admin Dashboard</Link>}
+          <Link to="/#how-it-works" onClick={() => setMenuOpen(false)}>How it works</Link>
+          <Link to="/#about" onClick={() => setMenuOpen(false)}>About</Link>
           <div className="mobile-nav-actions">
             {isAuthenticated
               ? <button className="nav-login auth-logout" type="button" onClick={handleLogout}>Log out</button>
@@ -229,13 +230,12 @@ function OwnerCallout() {
   )
 }
 
-export function Footer({ isMarketplace = false }) {
-  const homePath = isMarketplace ? '/' : ''
+export function Footer() {
   return (
     <footer className="site-footer" id="about">
       <div className="page-wrap">
         <div className="footer-main"><div className="footer-brand-block"><Brand light /><p>A farmer-to-farmer equipment sharing initiative, built with care for Indian agriculture.</p><span className="footer-project">An EPICS project · VIT Bhopal</span></div>
-          <div className="footer-links"><div><h3>Explore</h3><Link to="/equipment">Browse equipment</Link><a href={`${homePath}#how-it-works`}>How it works</a><a href={`${homePath}#about`}>About Smart CHC</a></div><div><h3>Get involved</h3><Link to="/list-equipment">List equipment</Link><Link to="/register">Create an account</Link><Link to="/login">Log in</Link><a href={`${homePath}#about`}>Contact the team</a></div></div>
+          <div className="footer-links"><div><h3>Explore</h3><Link to="/equipment">Browse equipment</Link><Link to="/#how-it-works">How it works</Link><Link to="/#about">About Smart CHC</Link></div><div><h3>Get involved</h3><Link to="/list-equipment">List equipment</Link><Link to="/register">Create an account</Link><Link to="/login">Log in</Link><Link to="/#about">Contact the team</Link></div></div>
         </div>
         <div className="footer-bottom"><span>© 2026 Smart CHC · VIT Bhopal EPICS</span><span>Built for shared growth <Leaf size={14} /></span></div>
       </div>
@@ -244,6 +244,18 @@ export function Footer({ isMarketplace = false }) {
 }
 
 function HomePage() {
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.pathname !== '/' || !location.hash) return undefined
+
+    const targetId = decodeURIComponent(location.hash.slice(1))
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [location.pathname, location.hash])
+
   return <><Header /><main><Hero /><Categories /><FeaturedEquipment /><HowItWorks /><OwnerCallout /></main><Footer /></>
 }
 

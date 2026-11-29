@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { loginUser } from '../services/api.js'
+import { getCurrentUser, loginUser } from '../services/api.js'
 import { clearAuthSession, getAuthSession, setAuthSession, UNAUTHORIZED_EVENT } from '../services/authSession.js'
 
 const AuthContext = createContext(null)
@@ -9,15 +9,44 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    setSession(getAuthSession())
-    setIsLoading(false)
+    let active = true
+    const restoredSession = getAuthSession()
+
+    if (!restoredSession) {
+      setIsLoading(false)
+    } else {
+      const normalizedSession = {
+        ...restoredSession,
+        user: { ...restoredSession.user, roles: Array.isArray(restoredSession.user.roles) ? restoredSession.user.roles : [] },
+      }
+      setSession(normalizedSession)
+      setAuthSession(normalizedSession)
+
+      // Refresh the profile once per restored session so role checks use current backend assignments.
+      getCurrentUser().then((user) => {
+        if (!active || !user || typeof user !== 'object') return
+        const refreshedSession = {
+          ...normalizedSession,
+          user: { ...user, roles: Array.isArray(user.roles) ? user.roles : [] },
+        }
+        setAuthSession(refreshedSession)
+        setSession(refreshedSession)
+      }).catch(() => {
+        // Keep the saved session available if the profile cannot be refreshed (for example, offline).
+      }).finally(() => {
+        if (active) setIsLoading(false)
+      })
+    }
 
     function handleUnauthorized() {
       setSession(null)
     }
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    return () => {
+      active = false
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    }
   }, [])
 
   const login = useCallback(async (credentials) => {
@@ -33,12 +62,12 @@ export function AuthProvider({ children }) {
       tokenType: response.tokenType,
       expiresInSeconds,
       expiresAt: Date.now() + expiresInSeconds * 1000,
-      user: response.user,
+      user: { ...response.user, roles: Array.isArray(response.user.roles) ? response.user.roles : [] },
     }
 
     setAuthSession(newSession)
     setSession(newSession)
-    return response.user
+    return newSession.user
   }, [])
 
   const logout = useCallback(() => {
@@ -63,6 +92,10 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     accessToken: session?.accessToken ?? null,
     isAuthenticated: Boolean(session?.accessToken),
+    hasRole: (role) => {
+      const expected = String(role || '').replace(/^ROLE_/, '').toUpperCase()
+      return expected !== '' && (Array.isArray(session?.user?.roles) ? session.user.roles : []).some((assigned) => String(assigned).replace(/^ROLE_/, '').toUpperCase() === expected)
+    },
     isLoading,
     login,
     logout,

@@ -8,6 +8,7 @@ import RegisterPage from './pages/RegisterPage.jsx'
 import ListEquipmentPage from './pages/ListEquipmentPage.jsx'
 import MyListingsPage from './pages/MyListingsPage.jsx'
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx'
+import IncomingRentalRequestsPage from './pages/IncomingRentalRequestsPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 
 function ProtectedRoute({ children, requiredRole }) {
@@ -31,6 +32,7 @@ function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/list-equipment" element={<ProtectedRoute><ListEquipmentPage /></ProtectedRoute>} />
       <Route path="/my-listings" element={<ProtectedRoute><MyListingsPage /></ProtectedRoute>} />
+      <Route path="/incoming-rental-requests" element={<ProtectedRoute><IncomingRentalRequestsPage /></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute requiredRole="ADMIN"><AdminDashboardPage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

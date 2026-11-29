@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, MapPin, ShieldCheck, Tractor, Truck } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import { getEquipmentById } from '../services/api.js'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, CalendarDays, ChevronRight, MapPin, ShieldCheck, Tractor, Truck } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
+import { createRentalRequest, getEquipmentAvailability, getEquipmentById } from '../services/api.js'
+import { calculateRentalEstimate } from '../utils/rentalEstimate.js'
 import { Footer, Header } from './HomePage.jsx'
 
 function selectPrimaryImage(images) {
@@ -106,6 +108,14 @@ function formatRateUnit(rateUnit) {
   return rateUnit ? rateUnit.replaceAll('_', ' ').toLowerCase() : 'Unit not specified'
 }
 
+function todayInputDate() {
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 function isNotFoundError(error) {
   const status = error?.status ?? error?.response?.status
   if (Number(status) === 404) return true
@@ -133,11 +143,180 @@ function EquipmentPhoto({ item }) {
 }
 
 function RentalRatePanel({ item }) {
+  const { isAuthenticated } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [message, setMessage] = useState('')
+  const [availability, setAvailability] = useState({ dateKey: '', status: 'not-checked', message: '' })
+  const [availabilityError, setAvailabilityError] = useState('')
+  const [dateError, setDateError] = useState('')
+  const [requestError, setRequestError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [requestSent, setRequestSent] = useState(false)
+  const availabilitySequence = useRef(0)
+  const submissionLock = useRef(false)
+  const today = todayInputDate()
+  const dateKey = `${item.id || ''}:${startDate}:${endDate}`
+  const availabilityStatus = availability.dateKey === dateKey ? availability.status : 'not-checked'
+  const validRate = Number.isFinite(item.rate) && item.rate > 0
+  const estimate = startDate && endDate
+    ? calculateRentalEstimate(startDate, endDate, validRate ? item.rate : 0)
+    : { days: 0, total: 0, error: null }
+  const dateRangeError = startDate && startDate < today
+    ? 'The start date cannot be in the past.'
+    : endDate && endDate < today
+      ? 'The end date cannot be in the past.'
+      : startDate && endDate && estimate.error
+        ? estimate.error
+        : startDate && endDate && estimate.days === 0
+          ? 'Choose a valid date range.'
+          : ''
+  const datesComplete = Boolean(startDate && endDate)
+  const datesValid = datesComplete && !dateRangeError
+
+  function changeStartDate(value) {
+    availabilitySequence.current += 1
+    setStartDate(value)
+    if (value && endDate && endDate < value) setEndDate(value)
+    setAvailability({ dateKey: '', status: 'not-checked', message: '' })
+    setAvailabilityError('')
+    setDateError('')
+    setRequestError('')
+  }
+
+  function changeEndDate(value) {
+    availabilitySequence.current += 1
+    setEndDate(value)
+    setAvailability({ dateKey: '', status: 'not-checked', message: '' })
+    setAvailabilityError('')
+    setDateError('')
+    setRequestError('')
+  }
+
+  async function checkAvailability() {
+    if (!datesComplete) {
+      setDateError('Choose both rental dates before checking availability.')
+      return
+    }
+    if (!datesValid) {
+      setDateError(dateRangeError)
+      return
+    }
+
+    const sequence = ++availabilitySequence.current
+    setAvailability({ dateKey, status: 'checking', message: 'Checking these dates...' })
+    setAvailabilityError('')
+    setDateError('')
+    setRequestError('')
+
+    try {
+      const result = await getEquipmentAvailability(item.id, startDate, endDate)
+      if (sequence !== availabilitySequence.current) return
+      if (typeof result?.available !== 'boolean') throw new Error('Availability could not be confirmed. Please try again.')
+      setAvailability({
+        dateKey,
+        status: result.available ? 'available' : 'unavailable',
+        message: result.available
+          ? 'These dates are available to request. The owner confirms the final booking.'
+          : 'These dates are booked or blocked. Try another date range; other dates may still be available.',
+      })
+    } catch (error) {
+      if (sequence !== availabilitySequence.current) return
+      setAvailability({ dateKey, status: 'error', message: '' })
+      setAvailabilityError(error instanceof Error ? error.message : 'Availability could not be checked. Please try again.')
+    }
+  }
+
+  async function submitRequest(event) {
+    event.preventDefault()
+    if (submissionLock.current || requestSent) return
+
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } })
+      return
+    }
+
+    if (!datesComplete || !datesValid) {
+      setDateError(!datesComplete ? 'Choose both rental dates.' : dateRangeError)
+      return
+    }
+    if (availabilityStatus !== 'available') {
+      setRequestError('Check that these dates are available before sending a request.')
+      return
+    }
+
+    submissionLock.current = true
+    setIsSubmitting(true)
+    setRequestError('')
+    const payload = {
+      equipmentId: item.id,
+      startDate,
+      endDate,
+      ...(message.trim() ? { message: message.trim() } : {}),
+    }
+
+    try {
+      await createRentalRequest(payload)
+      setRequestSent(true)
+      setAvailability({ dateKey, status: 'not-checked', message: '' })
+    } catch (error) {
+      setRequestError(error?.status === 409
+        ? 'These dates are no longer available. Check availability again before retrying.'
+        : error instanceof Error
+          ? error.message
+          : 'Your rental request could not be sent. Please try again.')
+      if (error?.status === 409) {
+        setAvailability({ dateKey: '', status: 'not-checked', message: '' })
+      }
+    } finally {
+      submissionLock.current = false
+      setIsSubmitting(false)
+    }
+  }
+
   return (
     <aside className="detail-rental-card" aria-labelledby="rental-panel-heading">
       <p className="detail-rental-kicker">Rental rate</p>
       <h2 id="rental-panel-heading"><strong>{formatRate(item.rate, item.currency)}</strong><span> / {formatRateUnit(item.rateUnit)}</span></h2>
-      <p className="detail-rental-note">A rental estimate is not available for this listing yet.</p>
+      {requestSent ? (
+        <p className="detail-request-message" role="status">Your rental request was sent. It is awaiting the equipment owner’s approval.</p>
+      ) : (
+        <form className="detail-rental-form" onSubmit={submitRequest} noValidate>
+          <p className="detail-rental-note">Check the dates you need to see availability and estimate the rental total.</p>
+          <div className="detail-date-fields">
+            <label htmlFor="rental-start-date">Start date
+              <span><CalendarDays size={15} /><input id="rental-start-date" type="date" value={startDate} min={today} onChange={(event) => changeStartDate(event.target.value)} disabled={isSubmitting} required /></span>
+            </label>
+            <label htmlFor="rental-end-date">End date
+              <span><CalendarDays size={15} /><input id="rental-end-date" type="date" value={endDate} min={startDate || today} onChange={(event) => changeEndDate(event.target.value)} disabled={isSubmitting} required /></span>
+            </label>
+          </div>
+          {(dateError || dateRangeError) && <p className="detail-date-error" role="alert">{dateError || dateRangeError}</p>}
+
+          <div className="detail-estimate">
+            <div className="detail-estimate-row"><span>Duration</span><strong>{estimate.days > 0 && !estimate.error ? `${estimate.days} ${estimate.days === 1 ? 'day' : 'days'}` : 'Select valid dates'}</strong></div>
+            <div className="detail-estimate-row detail-estimate-total"><span>Estimated total</span><strong>{estimate.days > 0 && !estimate.error && validRate ? formatRate(estimate.total, item.currency) : 'Not available'}</strong></div>
+            {estimate.days > 0 && !validRate && <p className="detail-estimate-note">The rate is unavailable for an estimate. The server will calculate the request using the current listing rate.</p>}
+          </div>
+
+          <button className="button detail-availability-button" type="button" onClick={checkAvailability} disabled={!datesValid || isSubmitting || availabilityStatus === 'checking'}>
+            {availabilityStatus === 'checking' ? 'Checking dates...' : availabilityStatus === 'available' ? 'Check again' : 'Check availability'}
+          </button>
+          <p className={`detail-availability-state is-${availabilityStatus}`} role={availabilityStatus === 'error' || availabilityStatus === 'unavailable' ? 'alert' : 'status'}>
+            {availabilityStatus === 'error' ? availabilityError : availability.message || (availabilityStatus === 'not-checked' ? 'Availability has not been checked for these dates.' : '')}
+          </p>
+
+          <label className="detail-rental-message-field" htmlFor="rental-message">Message to the equipment owner <span>Optional</span></label>
+          <textarea id="rental-message" value={message} maxLength={2000} rows={3} onChange={(event) => setMessage(event.target.value)} disabled={isSubmitting} placeholder="Share any details about your rental request." />
+          <small className="detail-message-count">{message.length}/2000 characters</small>
+          {requestError && <p className="detail-request-message is-error" role="alert">{requestError}</p>}
+          <button className="button button-dark detail-request-button" type="submit" disabled={isSubmitting || !datesValid || availabilityStatus !== 'available'}>
+            {isSubmitting ? 'Sending request...' : isAuthenticated ? 'Request to rent' : 'Log in to request rental'}
+          </button>
+        </form>
+      )}
       <p className="detail-rental-disclaimer"><ShieldCheck size={15} /> Confirm rental dates and terms with the equipment provider.</p>
     </aside>
   )

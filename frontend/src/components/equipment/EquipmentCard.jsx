@@ -1,7 +1,9 @@
-import { ArrowUpRight, Check, MapPin } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowUpRight, Check, MapPin, Tractor } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 function EquipmentCard({ item }) {
+  const [imageFailed, setImageFailed] = useState(!item.image)
   const brandModel = [item.brand, item.model].filter(Boolean).join(' · ')
   const rateUnit = item.rateUnit
     ? item.rateUnit.replaceAll('_', ' ').toLowerCase()
@@ -10,16 +12,21 @@ function EquipmentCard({ item }) {
   return (
     <article className="market-card">
       <div className="market-card-photo-wrap">
-        {item.image && (
+        {item.image && !imageFailed ? (
           <img
             className="market-card-photo"
             src={item.image}
             alt={item.alt || item.name}
             loading="lazy"
-            onError={(event) => { event.currentTarget.style.display = 'none' }}
+            onError={() => setImageFailed(true)}
           />
+        ) : (
+          <div className="market-card-image-fallback" role="img" aria-label="Equipment image unavailable">
+            <Tractor size={38} strokeWidth={1.35} aria-hidden="true" />
+            <span>Equipment photo unavailable</span>
+          </div>
         )}
-        <span className="market-demo-tag">Marketplace listing</span>
+        <span className="market-demo-tag">Rental listing</span>
         <span className="market-category-tag">{item.category || 'Equipment'}</span>
       </div>
       <div className="market-card-content">

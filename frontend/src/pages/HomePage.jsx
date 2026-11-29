@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import EquipmentSearch from '../components/common/EquipmentSearch.jsx'
 import NotificationCenter from '../components/common/NotificationCenter.jsx'
+import AccountMenu from '../components/common/AccountMenu.jsx'
+import SmartChcLogo from '../components/common/SmartChcLogo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import {
   ArrowDownRight,
@@ -10,12 +12,10 @@ import {
   CircleHelp,
   Leaf,
   MapPin,
-  Menu,
   Search,
   Sprout,
   Tractor,
   Wheat,
-  X,
 } from 'lucide-react'
 
 const equipment = [
@@ -59,52 +59,20 @@ const categories = [
   { name: 'Sprayers', detail: 'Crop care tools', icon: CircleHelp },
 ]
 
-function Brand({ light = false }) {
-  return (
-    <Link className={`brand ${light ? 'brand-light' : ''}`} to="/" aria-label="Smart CHC home">
-      <span className="brand-mark"><Wheat size={21} strokeWidth={1.8} /></span>
-      <span className="brand-name">smart<span>chc</span></span>
-    </Link>
-  )
-}
-
 export function Header({ activePage = 'Home' }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const { isAuthenticated, hasRole, logout } = useAuth()
-
-  function handleLogout() {
-    logout()
-    setMenuOpen(false)
-  }
+  const { isAuthenticated } = useAuth()
 
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Brand />
-        <button className="mobile-menu-button" type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}>
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-        <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
-          <Link className={activePage === 'Home' ? 'nav-current' : ''} to="/" onClick={() => setMenuOpen(false)}>Home</Link>
-          <Link className={activePage === 'Browse' ? 'nav-current' : ''} to="/equipment" onClick={() => setMenuOpen(false)}>Browse equipment</Link>
-          {isAuthenticated && <Link className={activePage === 'My Listings' ? 'nav-current' : ''} to="/my-listings" onClick={() => setMenuOpen(false)}>My Listings</Link>}
-          {isAuthenticated && hasRole('ADMIN') && <Link className={activePage === 'Admin Dashboard' ? 'nav-current' : ''} to="/admin" onClick={() => setMenuOpen(false)}>Admin Dashboard</Link>}
-          <Link to="/#how-it-works" onClick={() => setMenuOpen(false)}>How it works</Link>
-          <Link to="/#about" onClick={() => setMenuOpen(false)}>About</Link>
-          <div className="mobile-nav-actions">
-            {isAuthenticated
-              ? <button className="nav-login auth-logout" type="button" onClick={handleLogout}>Log out</button>
-              : <Link className="nav-login" to="/login" onClick={() => setMenuOpen(false)}>Log in</Link>}
-            <Link className="button button-dark nav-list-button" to="/list-equipment" onClick={() => setMenuOpen(false)}>List your equipment <ArrowRight size={15} /></Link>
-          </div>
+        <SmartChcLogo size="medium" />
+        <nav className="main-nav" aria-label="Primary navigation">
+          <NavLink className={activePage === 'Browse' ? 'main-nav-link nav-current' : 'main-nav-link'} to="/equipment">Browse equipment</NavLink>
         </nav>
         <div className="header-actions">
-          {isAuthenticated
-            ? <button className="nav-login auth-logout" type="button" onClick={handleLogout}>Log out</button>
-            : <Link className="nav-login" to="/login">Log in</Link>}
-          <Link className="button button-dark nav-list-button" to="/list-equipment">List your equipment <ArrowRight size={15} /></Link>
+          {isAuthenticated && <NotificationCenter />}
+          <AccountMenu />
         </div>
-        {isAuthenticated && <NotificationCenter />}
       </div>
     </header>
   )
@@ -236,7 +204,7 @@ export function Footer() {
   return (
     <footer className="site-footer" id="about">
       <div className="page-wrap">
-        <div className="footer-main"><div className="footer-brand-block"><Brand light /><p>A farmer-to-farmer equipment sharing initiative, built with care for Indian agriculture.</p><span className="footer-project">An EPICS project · VIT Bhopal</span></div>
+        <div className="footer-main"><div className="footer-brand-block"><SmartChcLogo size="medium" variant="light" /><p>A farmer-to-farmer equipment sharing initiative, built with care for Indian agriculture.</p><span className="footer-project">An EPICS project · VIT Bhopal</span></div>
           <div className="footer-links"><div><h3>Explore</h3><Link to="/equipment">Browse equipment</Link><Link to="/#how-it-works">How it works</Link><Link to="/#about">About Smart CHC</Link></div><div><h3>Get involved</h3><Link to="/list-equipment">List equipment</Link><Link to="/register">Create an account</Link><Link to="/login">Log in</Link><Link to="/#about">Contact the team</Link></div></div>
         </div>
         <div className="footer-bottom"><span>© 2026 Smart CHC · VIT Bhopal EPICS</span><span>Built for shared growth <Leaf size={14} /></span></div>

@@ -106,6 +106,31 @@ export function getEquipment(params = {}) {
   return request(`/equipment${query ? `?${query}` : ''}`, { authenticated: false })
 }
 
+export function getEquipmentAvailability(id, startDate, endDate) {
+  const query = toSearchParams({ startDate, endDate })
+  return request(`/equipment/${encodeURIComponent(id)}/availability${query ? `?${query}` : ''}`, { authenticated: false })
+}
+
+export function createRentalRequest(payload) {
+  return request('/rental-requests', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getOwnerRentalRequests() {
+  return request('/owner/rental-requests')
+}
+
+export function approveRentalRequest(id) {
+  return request(`/rental-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' })
+}
+
+export function rejectRentalRequest(id) {
+  return request(`/rental-requests/${encodeURIComponent(id)}/reject`, { method: 'POST' })
+}
+
 export function getMyListings() {
   return request('/my-listings')
 }

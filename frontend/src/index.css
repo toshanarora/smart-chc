@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 :root {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
   color: #1b2920;
   background: #f8f7f2;
   font-synthesis: none;
@@ -18,6 +18,26 @@
   --ink: #1b2920;
   --muted: #70786e;
   --line: #e5e5dc;
+  --sage: #819473;
+  --surface: #fff;
+  --surface-soft: #fbfaf6;
+  --text-strong: #243329;
+  --text-muted: #70786e;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --shadow-soft: 0 8px 24px rgba(24, 40, 28, .06);
+  --shadow-hover: 0 12px 30px rgba(24, 40, 28, .10);
+  --motion-fast: 160ms ease;
+  --page-max: 1200px;
+  --font-body: 'DM Sans', sans-serif;
+  --font-display: 'Manrope', sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
 }
 
 * { box-sizing: border-box; }
@@ -27,6 +47,10 @@ button, input, select { font: inherit; }
 a { color: inherit; text-decoration: none; }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #d5dfce; color: var(--forest-deep); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #55784e;
+  outline-offset: 3px;
+}
 
 .page-wrap { width: min(1200px, calc(100% - 80px)); margin-inline: auto; }
 .section-pad { padding: 100px 0; }
@@ -448,7 +472,21 @@ h1, h2 { font-family: 'Manrope', sans-serif; letter-spacing: -1.8px; }
 .detail-estimate-row strong { color: #354536; font-size: 11px; }
 .detail-estimate-total { margin-top: 1px; border: 0; color: #40523f; font-weight: 600; }
 .detail-estimate-total strong { color: var(--forest); font: 700 18px 'Manrope', sans-serif; }
+.detail-estimate-note { margin: 9px 0 0; color: #858a7e; font-size: 9px; line-height: 1.5; }
+.detail-availability-button { width: 100%; min-height: 40px; margin-top: 14px; border: 1px solid #d8e0d1; color: var(--forest); background: #f4f6f1; font-size: 11px; }
+.detail-availability-button:hover { background: #eaf0e6; }
+.detail-availability-button:disabled { color: #a1a99c; background: #f7f8f5; cursor: not-allowed; transform: none; }
+.detail-availability-state { min-height: 16px; margin: 8px 0 13px; color: #77816f; font-size: 10px; line-height: 1.5; }
+.detail-availability-state.is-available { color: #356b43; }
+.detail-availability-state.is-unavailable, .detail-availability-state.is-error { color: #9e493a; }
+.detail-rental-message-field { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 7px; color: #596454; font-size: 10px; font-weight: 600; }
+.detail-rental-message-field span { color: #949b8f; font-size: 9px; font-weight: 400; }
+.detail-rental-card textarea { display: block; width: 100%; min-height: 70px; resize: vertical; border: 1px solid #e1e4da; padding: 9px 10px; outline: 0; color: #344235; background: #fff; font: 400 10px/1.55 'DM Sans', sans-serif; }
+.detail-rental-card textarea:focus { border-color: #7d9674; box-shadow: 0 0 0 2px rgba(105, 133, 93, .13); }
+.detail-rental-card textarea:disabled { color: #7d8579; background: #f8f9f6; }
+.detail-message-count { display: block; margin-top: 4px; color: #92998e; text-align: right; font-size: 8px; }
 .detail-request-button { width: 100%; min-height: 48px; margin-top: 5px; }
+.detail-request-button:disabled { opacity: .62; cursor: not-allowed; transform: none; }
 .detail-request-message { margin: 12px 0 0; color: #52664b; font-size: 10px; line-height: 1.6; }
 .detail-request-message.is-error { color: #9e493a; }
 .detail-rental-disclaimer { display: flex; align-items: start; gap: 7px; margin: 15px 0 0; color: #858b80; font-size: 9px; line-height: 1.6; }
@@ -695,6 +733,56 @@ h1, h2 { font-family: 'Manrope', sans-serif; letter-spacing: -1.8px; }
   .admin-page-button { gap: 4px; min-height: 36px; padding: 0 8px; font-size: 11px; }
   .admin-pagination > span { font-size: 10px; white-space: nowrap; }
 }
+/* Owner incoming rental requests */
+.incoming-requests-page { min-height: 62vh; padding: 0 0 76px; background: var(--paper); }
+.incoming-requests-wrap { width: min(1200px, calc(100% - 80px)); margin: 0 auto; }
+.incoming-requests-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 43px 0 30px; border-bottom: 1px solid var(--line); }
+.incoming-requests-intro h1 { margin: 0; color: var(--forest-deep); font: 600 clamp(38px, 4.5vw, 54px)/1.1 'Manrope', sans-serif; letter-spacing: -2px; }
+.incoming-requests-intro h1 em { color: #718268; font: 400 .98em/1.1 Georgia, serif; }
+.incoming-requests-section { padding-top: 29px; }
+.incoming-requests-list { display: grid; gap: 13px; }
+.incoming-request-card { display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 16px; padding: 21px; border: 1px solid var(--line); background: #fff; box-shadow: 0 4px 14px rgba(31,48,32,.025); }
+.incoming-request-icon { width: 48px; height: 48px; display: grid; place-items: center; color: #617958; background: #f0f2eb; }
+.incoming-request-main { min-width: 0; }
+.incoming-request-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; }
+.incoming-request-heading .my-listings-eyebrow { margin-bottom: 5px; }
+.incoming-request-heading h2 { margin: 0; color: #2d4031; font: 600 18px/1.35 'Manrope', sans-serif; overflow-wrap: anywhere; }
+.incoming-request-status { flex: 0 0 auto; padding: 6px 10px; border: 1px solid transparent; border-radius: 20px; font-size: 10px; font-weight: 700; }
+.incoming-status-pending { border-color: #ead9aa; color: #795817; background: #f8f0dc; }
+.incoming-status-approved { border-color: #c6dfca; color: #286141; background: #e7f2e8; }
+.incoming-status-rejected { border-color: #efc9c3; color: #963e36; background: #fae9e6; }
+.incoming-status-cancelled, .incoming-status-expired, .incoming-status-unknown { border-color: #dfe1d9; color: #62695f; background: #f0f0ec; }
+.incoming-request-details { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px 18px; margin: 17px 0 0; padding: 15px 0; border-top: 1px solid #eff0ea; border-bottom: 1px solid #eff0ea; }
+.incoming-request-details > div { min-width: 0; }
+.incoming-request-details dt, .incoming-request-message h3 { margin: 0 0 5px; color: #899084; font-size: 9px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; }
+.incoming-request-details dd { display: flex; align-items: center; gap: 5px; margin: 0; color: #39483a; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.incoming-request-details dd svg { flex: 0 0 auto; color: #7c8974; }
+.incoming-request-details .incoming-request-total { color: var(--forest); font-weight: 700; }
+.incoming-request-message { margin-top: 14px; padding: 12px 14px; border-left: 2px solid #cdd8c5; background: #f7f8f4; }
+.incoming-request-message h3 { margin-bottom: 5px; }
+.incoming-request-message p { margin: 0; color: #667064; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.incoming-request-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+.incoming-request-actions button { min-height: 39px; font-size: 11px; }
+.incoming-request-actions button:disabled, .incoming-confirm-reject:disabled { opacity: .6; cursor: not-allowed; }
+.incoming-confirm-reject { background: #8c4035; }
+.incoming-confirm-reject:hover { background: #a1483c; }
+@media (max-width: 760px) {
+  .incoming-requests-wrap { width: calc(100% - 40px); }
+  .incoming-requests-intro { align-items: start; padding: 34px 0 23px; }
+  .incoming-requests-intro h1 { font-size: clamp(36px, 8vw, 48px); }
+  .incoming-request-card { grid-template-columns: 42px minmax(0,1fr); gap: 12px; padding: 15px; }
+  .incoming-request-icon { width: 42px; height: 42px; }
+  .incoming-request-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 520px) {
+  .incoming-requests-wrap { width: calc(100% - 32px); }
+  .incoming-requests-intro { flex-direction: column; gap: 14px; }
+  .incoming-request-card { grid-template-columns: minmax(0,1fr); }
+  .incoming-request-icon { display: none; }
+  .incoming-request-heading { flex-direction: column-reverse; gap: 8px; }
+  .incoming-request-details { gap: 12px; }
+}
+
 .listing-page { min-height: 70vh; padding: 55px 0 86px; background: var(--paper); }
 .listing-page-wrap { width: min(940px, calc(100% - 48px)); margin: 0 auto; }
 .listing-page-heading { margin: 0 0 28px; }
@@ -763,4 +851,146 @@ h1, h2 { font-family: 'Manrope', sans-serif; letter-spacing: -1.8px; }
   .listing-submit-row button { width: 100%; }
   .listing-success { padding: 27px 22px; }
   .listing-success-actions { align-items: start; flex-direction: column; gap: 13px; }
+}
+
+/* Shared Smart CHC marketplace tokens and component polish */
+.page-wrap, .market-page-wrap, .detail-page-wrap { width: min(var(--page-max), calc(100% - 80px)); }
+.site-header { border-bottom: 1px solid rgba(22, 61, 42, .08); }
+.main-nav > a, .nav-login { border-radius: var(--radius-control); transition: color var(--motion-fast), background-color var(--motion-fast); }
+.main-nav > a:focus-visible, .nav-login:focus-visible { outline-offset: 4px; }
+.button { border-radius: var(--radius-control); transition: background-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast), box-shadow var(--motion-fast); }
+.button:focus-visible { outline-offset: 3px; }
+.market-demo-banner { border: 1px solid #e2e8dc; border-radius: var(--radius-control); }
+.market-filters { border-color: var(--line); border-radius: var(--radius-card); background: var(--surface-soft); }
+.market-filter > input, .market-filter > select, .market-sort select { border-color: #d9dfd5; border-radius: var(--radius-control); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
+.market-filter > input:focus, .market-filter > select:focus, .market-sort select:focus { border-color: #78906e; box-shadow: 0 0 0 3px rgba(105, 133, 93, .12); outline: 0; }
+.market-card, .equipment-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 3px 12px rgba(24, 40, 28, .035); transition: transform var(--motion-fast), box-shadow var(--motion-fast), border-color var(--motion-fast); }
+.market-card:hover, .equipment-card:hover { transform: translateY(-2px); border-color: #d4ddcd; box-shadow: var(--shadow-hover); }
+.market-card-photo-wrap { background: #e8ebe2; }
+.market-card-photo { transition: transform 220ms ease; }
+.market-card-image-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; color: #77876f; background: linear-gradient(140deg, #edf0e8, #dfe5d8); font-size: 10px; }
+.market-demo-tag, .market-category-tag { border-radius: 5px; }
+.market-card-content { display: flex; min-height: 174px; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-4) 0; }
+.market-card-title-row { min-width: 0; }
+.market-card-title-row > div { min-width: 0; }
+.market-card h3 { line-height: 1.4; overflow-wrap: anywhere; }
+.market-rate { flex: 0 0 auto; }
+.market-location { line-height: 1.5; }
+.market-card-meta { margin-top: auto; }
+.market-view-button { min-height: 46px; font-size: 11px; }
+.market-empty { border-radius: var(--radius-card); background: var(--surface); }
+.market-empty button { border-radius: var(--radius-control); transition: background-color var(--motion-fast), border-color var(--motion-fast); }
+.market-empty button:hover { border-color: #9dad91; background: #f3f6f0; }
+.detail-breadcrumb a, .market-breadcrumb a { border-radius: 4px; }
+.detail-photo, .detail-info-section, .detail-rental-card { border-radius: var(--radius-panel); }
+.detail-photo { background: #e9ece4; }
+.detail-photo-fallback { background: linear-gradient(145deg, #edf0e8, #dfe5d8); }
+.detail-rental-card { border-color: #dfe5da; box-shadow: var(--shadow-soft); }
+.detail-rental-card > h2 { font-size: 29px; }
+.detail-date-fields label > span, .detail-rental-card textarea { border-radius: var(--radius-control); }
+.detail-availability-button { border-radius: var(--radius-control); transition: background-color var(--motion-fast), border-color var(--motion-fast); }
+.detail-availability-state { border-radius: var(--radius-control); padding: 0 8px; }
+.detail-availability-state.is-checking { color: #68785f; background: #f3f5f0; }
+.detail-availability-state.is-available { padding-block: 8px; background: #edf5eb; }
+.detail-availability-state.is-unavailable, .detail-availability-state.is-error { padding-block: 8px; background: #fbefec; }
+.detail-request-message:not(.is-error) { border: 1px solid #d6e5d1; border-radius: var(--radius-control); padding: 13px; background: #f1f7ef; }
+.detail-request-message.is-error { border-radius: var(--radius-control); padding: 10px 12px; background: #fbefec; }
+.detail-info-section { border-color: var(--line); background: var(--surface); }
+@media (min-width: 761px) and (max-width: 1050px) {
+  .main-nav { gap: 12px; margin-left: 12px; }
+  .main-nav > a, .nav-login { font-size: 11px; }
+  .header-actions { gap: 12px; }
+  .nav-list-button { min-height: 38px; padding-inline: 11px; font-size: 10px; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .site-header { height: 68px; }
+  .mobile-menu-button { display: grid; margin-left: auto; border: 0; padding: 7px; color: var(--forest); background: transparent; }
+  .header-actions { display: none; }
+  .main-nav { display: none; position: absolute; top: 68px; left: 0; right: 0; margin: 0; padding: 14px 24px 20px; flex-direction: column; align-items: stretch; gap: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-panel) var(--radius-panel); background: var(--paper); box-shadow: var(--shadow-soft); }
+  .main-nav.is-open { display: flex; }
+  .main-nav > a { padding: 13px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mobile-nav-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
+  .notification-center { margin-left: 10px; }
+}
+@media (max-width: 760px) {
+  .market-page-wrap, .detail-page-wrap, .page-wrap { width: calc(100% - 40px); }
+  .main-nav { border-radius: 0 0 var(--radius-panel) var(--radius-panel); box-shadow: var(--shadow-soft); }
+  .market-filters { border-radius: var(--radius-card); }
+  .detail-photo, .detail-info-section, .detail-rental-card { border-radius: var(--radius-card); }
+}
+@media (max-width: 520px) {
+  .market-page-wrap, .detail-page-wrap, .page-wrap { width: calc(100% - 32px); }
+  .market-card-content { min-height: 166px; padding-inline: 15px; }
+  .detail-rental-card > h2 { font-size: 26px; }
+}
+
+/* Smart CHC identity and account navigation */
+.smart-chc-logo { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; color: var(--forest-deep); }
+.smart-chc-logo-mark { display: block; width: 42px; height: 42px; flex: 0 0 auto; }
+.smart-chc-logo-tile { fill: var(--forest); }
+.smart-chc-logo-wheel { fill: none; stroke: #dfe9d9; stroke-width: 1.3; }
+.smart-chc-logo-spokes { fill: none; stroke: #dfe9d9; stroke-linecap: round; stroke-width: 1.2; opacity: .62; }
+.smart-chc-logo-crop { fill: none; stroke: #f0f4ea; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
+.smart-chc-logo-furrow { fill: none; stroke: #b9c9ad; stroke-linecap: round; stroke-width: 1.5; }
+.smart-chc-wordmark { display: inline-flex; align-items: baseline; color: var(--forest); font: 800 21px/1 var(--font-display); letter-spacing: -1.15px; }
+.smart-chc-wordmark span { color: #7c8c72; font-weight: 500; }
+.smart-chc-logo--compact .smart-chc-logo-mark { width: 34px; height: 34px; }
+.smart-chc-logo--compact .smart-chc-wordmark { font-size: 18px; }
+.smart-chc-logo--large .smart-chc-logo-mark { width: 52px; height: 52px; }
+.smart-chc-logo--large .smart-chc-wordmark { font-size: 25px; }
+.smart-chc-logo--light .smart-chc-logo-tile { fill: #294a35; }
+.smart-chc-logo--light .smart-chc-logo-wheel { stroke: #d5e0cf; }
+.smart-chc-logo--light .smart-chc-wordmark { color: #f3f5ef; }
+.smart-chc-logo--light .smart-chc-wordmark span { color: #b8c6ae; }
+.smart-chc-logo--mark-only { gap: 0; }
+.smart-chc-logo--mark-only .smart-chc-wordmark { display: none; }
+.site-header { height: 78px; background: var(--paper); border-bottom: 1px solid rgba(22, 61, 42, .09); }
+.header-inner { width: min(1240px, calc(100% - 64px)); gap: 28px; }
+.main-nav { display: flex; position: static; flex-direction: row; align-items: center; gap: 8px; margin: 0 auto 0 7px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.main-nav > .main-nav-link { display: inline-flex; align-items: center; min-height: 42px; padding: 0 13px; border: 0; border-radius: 8px; color: #4f5c4f; background: transparent; font-size: 13px; font-weight: 600; transition: color var(--motion-fast), background-color var(--motion-fast); }
+.main-nav-link:hover, .main-nav-link.nav-current { color: var(--forest); background: #edf1e9; }
+.header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.notification-center { z-index: 20; }
+.account-menu { position: relative; z-index: 21; }
+.account-menu-trigger { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 4px 11px 4px 5px; border: 1px solid #dfe5da; border-radius: 24px; color: #40513f; background: #fff; cursor: pointer; transition: border-color var(--motion-fast), background-color var(--motion-fast), box-shadow var(--motion-fast); }
+.account-menu-trigger:hover, .account-menu-trigger.is-open { border-color: #b9c8b1; background: #f7f9f5; }
+.account-menu-avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--forest); background: #eaf0e6; }
+.account-menu-trigger-label { font-size: 11px; font-weight: 600; }
+.account-menu-popover { position: absolute; top: calc(100% + 12px); right: 0; width: min(320px, calc(100vw - 24px)); max-height: min(72vh, 520px); overflow-y: auto; padding: 8px; border: 1px solid #e0e5dc; border-radius: 14px; background: #fff; box-shadow: 0 18px 48px rgba(24, 40, 28, .16); }
+.account-menu-group { padding: 8px 5px; }
+.account-menu-group + .account-menu-group { border-top: 1px solid #edf0e9; }
+.account-menu-heading { margin: 0 0 5px; padding: 4px 10px 5px; color: #87917f; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.account-menu-link { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 10px; border: 0; border-radius: 8px; color: #394b3b; background: transparent; text-align: left; font: 500 12px var(--font-body); cursor: pointer; transition: color var(--motion-fast), background-color var(--motion-fast); }
+.account-menu-link svg:first-child { flex: 0 0 auto; color: #74866c; }
+.account-menu-link:hover, .account-menu-link.is-active { color: var(--forest-deep); background: #eef3ea; }
+.account-menu-link:hover svg:first-child, .account-menu-link.is-active svg:first-child { color: var(--forest); }
+.account-menu-arrow { margin-left: auto; color: #9aa495; opacity: 0; transition: opacity var(--motion-fast), transform var(--motion-fast); }
+.account-menu-link:hover .account-menu-arrow, .account-menu-link:focus-visible .account-menu-arrow { opacity: 1; transform: translateX(2px); }
+.account-menu-logout { color: #89483e; }
+.account-menu-logout svg:first-child { color: #a45a4d; }
+.account-menu-logout:hover { color: #853a31; background: #fbf0ed; }
+.account-menu-popover [role="menuitem"]:focus-visible { outline: 2px solid #55784e; outline-offset: -2px; }
+.footer-brand-block .smart-chc-logo { margin-bottom: 2px; }
+@media (max-width: 900px) {
+  .site-header { height: 72px; }
+  .header-inner { width: calc(100% - 48px); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .site-header { height: 68px; }
+  .header-inner { width: calc(100% - 40px); gap: 13px; }
+  .main-nav { display: flex; position: static; flex: 1 1 auto; gap: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .main-nav > .main-nav-link { min-height: 40px; padding: 0 9px; font-size: 12px; }
+  .header-actions { display: flex; gap: 7px; }
+  .account-menu-trigger { min-height: 42px; padding-right: 8px; }
+  .notification-bell { width: 40px; height: 40px; }
+}
+@media (max-width: 520px) {
+  .header-inner { width: calc(100% - 32px); gap: 9px; }
+  .smart-chc-logo--medium .smart-chc-logo-mark { width: 38px; height: 38px; }
+  .site-header .smart-chc-logo--medium .smart-chc-wordmark { display: none; }
+  .main-nav > .main-nav-link { padding-inline: 7px; font-size: 11px; white-space: nowrap; }
+  .header-actions { gap: 5px; }
+  .account-menu-trigger { width: 42px; height: 42px; justify-content: center; padding: 4px; }
+  .account-menu-trigger-label { display: none; }
+  .account-menu-popover { top: calc(100% + 10px); }
 }

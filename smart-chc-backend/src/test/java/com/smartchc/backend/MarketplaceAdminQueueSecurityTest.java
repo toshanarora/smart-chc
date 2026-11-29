@@ -1,6 +1,7 @@
 package com.smartchc.backend;
 
 import com.smartchc.backend.catalog.MarketplaceController;
+import com.smartchc.backend.catalog.EquipmentModerationService;
 import com.smartchc.backend.identity.CurrentUserJwtAuthenticationConverter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MarketplaceAdminQueueSecurityTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private JdbcTemplate db;
+    @MockitoBean private EquipmentModerationService moderation;
     @MockitoBean private CurrentUserJwtAuthenticationConverter jwtConverter;
 
     @Test void pendingQueueRequiresAuthentication() throws Exception {

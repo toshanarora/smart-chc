@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CheckCircle2, Plus, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { CheckCircle2, Plus, Trash2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Footer, Header } from './HomePage.jsx'
-import { ApiError, createEquipment, getCategories } from '../services/api.js'
+import { ApiError, createEquipment, getAddresses, getCategories, getMyListings, resubmitEquipment } from '../services/api.js'
 
 const CONDITIONS = ['NEW', 'EXCELLENT', 'GOOD', 'FAIR']
 const INITIAL_FORM = {
   categoryId: '',
+  addressId: null,
   title: '',
   description: '',
   brand: '',
@@ -55,7 +56,14 @@ function validateForm(form, specificationRows) {
   return errors
 }
 
+function addressLabel(address) {
+  return [address.label, address.line1, address.village_town, address.district, address.state].filter((part) => typeof part === 'string' && part.trim()).join(', ')
+}
+
 function ListEquipmentPage() {
+  const [searchParams] = useSearchParams()
+  const resubmitId = searchParams.get('resubmit') || ''
+  const isResubmission = Boolean(resubmitId)
   const [categories, setCategories] = useState([])
   const [categoriesLoading, setCategoriesLoading] = useState(true)
   const [categoriesError, setCategoriesError] = useState('')
@@ -66,6 +74,13 @@ function ListEquipmentPage() {
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [resubmissionResult, setResubmissionResult] = useState(() => ({ key: resubmitId, status: resubmitId ? 'loading' : 'idle', error: '' }))
+  const [savedAddresses, setSavedAddresses] = useState([])
+  const currentResubmissionResult = resubmissionResult.key === resubmitId
+    ? resubmissionResult
+    : { status: resubmitId ? 'loading' : 'idle', error: '' }
+  const resubmissionLoading = currentResubmissionResult.status === 'loading'
+  const resubmissionError = currentResubmissionResult.error
   const nextSpecificationId = useRef(1)
   const submissionLock = useRef(false)
 
@@ -93,6 +108,57 @@ function ListEquipmentPage() {
     return () => { isActive = false }
   }, [categoryRetry])
 
+  useEffect(() => {
+    let isActive = true
+
+    if (!resubmitId) {
+      return () => { isActive = false }
+    }
+
+    async function loadRejectedListing() {
+      try {
+        const [listings, addresses] = await Promise.all([getMyListings(), getAddresses()])
+        if (!Array.isArray(listings)) throw new Error('Your listings could not be loaded.')
+        const listing = listings.find((item) => String(item.id) === resubmitId)
+        if (!listing || String(listing.status || '').toUpperCase() !== 'REJECTED') {
+          throw new Error('This listing is unavailable for resubmission. Open My Listings and choose one that is marked Rejected.')
+        }
+
+        let specifications = listing.specifications
+        if (typeof specifications === 'string') {
+          try { specifications = JSON.parse(specifications) } catch { specifications = {} }
+        }
+        if (!specifications || typeof specifications !== 'object' || Array.isArray(specifications)) specifications = {}
+
+        if (!isActive) return
+        setIsSubmitted(false)
+        setSavedAddresses(Array.isArray(addresses) ? addresses : [])
+        setForm({
+          categoryId: String(listing.categoryId || ''),
+          addressId: listing.addressId ? String(listing.addressId) : null,
+          title: listing.title || '',
+          description: listing.description || '',
+          brand: listing.brand || '',
+          model: listing.model || '',
+          year: listing.year === null || listing.year === undefined ? '' : String(listing.year),
+          condition: listing.condition || '',
+          rateAmount: listing.rateAmount === null || listing.rateAmount === undefined ? '' : String(listing.rateAmount),
+          operatorAvailable: Boolean(listing.operatorAvailable),
+          deliveryAvailable: Boolean(listing.deliveryAvailable),
+        })
+        const rows = Object.entries(specifications).map(([key, value], index) => ({ id: index, key, value: value === null || value === undefined ? '' : String(value) }))
+        setSpecificationRows(rows.length ? rows : [{ id: 0, key: '', value: '' }])
+        nextSpecificationId.current = rows.length
+        setResubmissionResult({ key: resubmitId, status: 'ready', error: '' })
+      } catch (error) {
+        if (isActive) setResubmissionResult({ key: resubmitId, status: 'error', error: error instanceof Error ? error.message : 'Unable to load this listing for correction.' })
+      }
+    }
+
+    loadRejectedListing()
+    return () => { isActive = false }
+  }, [resubmitId])
+
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
     setFieldErrors((current) => ({ ...current, [field]: '' }))
@@ -117,7 +183,7 @@ function ListEquipmentPage() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (submissionLock.current || categoriesLoading || categoriesError) return
+    if (submissionLock.current || categoriesLoading || categoriesError || resubmissionLoading || resubmissionError) return
 
     const errors = validateForm(form, specificationRows)
     setFieldErrors(errors)
@@ -132,7 +198,7 @@ function ListEquipmentPage() {
 
     const payload = {
       categoryId: form.categoryId,
-      addressId: null,
+      addressId: isResubmission ? (form.addressId || null) : null,
       title: form.title.trim(),
       description: form.description.trim() || null,
       brand: form.brand.trim() || null,
@@ -149,7 +215,8 @@ function ListEquipmentPage() {
     setIsSubmitting(true)
 
     try {
-      await createEquipment(payload)
+      if (isResubmission) await resubmitEquipment(resubmitId, payload)
+      else await createEquipment(payload)
       setIsSubmitted(true)
     } catch (error) {
       const responseFields = error instanceof ApiError ? error.fields : {}
@@ -171,26 +238,33 @@ function ListEquipmentPage() {
       <main className="listing-page">
         <div className="listing-page-wrap">
           <div className="listing-page-heading">
-            <p className="listing-eyebrow">For equipment owners</p>
-            <h1>{isSubmitted ? 'Listing submitted' : 'List your equipment'}</h1>
+            <p className="listing-eyebrow">{isResubmission ? 'Make the requested corrections' : 'For equipment owners'}</p>
+            <h1>{isSubmitted ? (isResubmission ? 'Resubmission received' : 'Listing submitted') : (isResubmission ? 'Correct and resubmit' : 'List your equipment')}</h1>
             <p>{isSubmitted
-              ? 'Your equipment details have been sent to the Smart CHC team.'
-              : 'Share your equipment with farmers in your community.'}</p>
+              ? (isResubmission ? 'Your corrected listing has been sent to the Smart CHC team for another review.' : 'Your equipment details have been sent to the Smart CHC team.')
+              : (isResubmission ? 'Update the rejected listing details, then send it back for admin review.' : 'Share your equipment with farmers in your community.')}</p>
           </div>
 
-          {isSubmitted ? (
+          {isResubmission && resubmissionLoading ? (
+            <div className="my-listings-state" role="status"><span className="my-listings-spinner" /><h2>Loading your rejected listing</h2><p>Preparing the details for correction...</p></div>
+          ) : isResubmission && resubmissionError ? (
+            <div className="my-listings-state" role="alert"><h2>This listing cannot be edited here.</h2><p>{resubmissionError}</p><Link className="button button-dark" to="/my-listings">Back to My Listings</Link></div>
+          ) : isSubmitted ? (
             <section className="listing-success" aria-labelledby="listing-success-heading">
               <CheckCircle2 size={34} aria-hidden="true" />
-              <h2 id="listing-success-heading">Submitted for review</h2>
-              <p>Your listing is pending approval. It will appear in the marketplace after it has been reviewed.</p>
+              <h2 id="listing-success-heading">{isResubmission ? 'Awaiting admin review' : 'Submitted for review'}</h2>
+              <p>{isResubmission ? 'Your listing status is now Pending Review. The previous rejection reason has been cleared.' : 'Your listing is pending approval. It will appear in the marketplace after it has been reviewed.'}</p>
               <div className="listing-success-actions">
-                <Link className="button button-dark" to="/equipment">Browse marketplace</Link>
-                <Link className="listing-text-link" to="/">Return home</Link>
+                {isResubmission
+                  ? <Link className="button button-dark" to="/my-listings">Return to My Listings</Link>
+                  : <Link className="button button-dark" to="/equipment">Browse marketplace</Link>}
+                {!isResubmission && <Link className="listing-text-link" to="/">Return home</Link>}
               </div>
             </section>
           ) : (
             <form className="listing-form" onSubmit={handleSubmit} noValidate>
               {submitError && <p className="listing-form-error" role="alert">{submitError}</p>}
+              {isResubmission && <p className="listing-resubmit-note">Your existing equipment photos will remain attached. Image replacement and removal are not available in this correction form.</p>}
 
               <section className="listing-section" aria-labelledby="listing-details-heading">
                 <div className="listing-section-heading">
@@ -241,6 +315,14 @@ function ListEquipmentPage() {
                     </select>
                     {fieldErrors.condition && <small className="listing-field-error">{fieldErrors.condition}</small>}
                   </label>
+                  {isResubmission && <label className="listing-field listing-field-wide">
+                    <span>Equipment location</span>
+                    <select value={form.addressId || ''} onChange={(event) => updateField('addressId', event.target.value || null)}>
+                      <option value="">No saved location</option>
+                      {savedAddresses.map((address) => <option key={address.id} value={address.id}>{addressLabel(address) || 'Saved address'}</option>)}
+                    </select>
+                    <small>Choose one of your saved addresses. The selected address must belong to your account.</small>
+                  </label>}
                 </div>
               </section>
 
@@ -286,9 +368,9 @@ function ListEquipmentPage() {
               </section>
 
               <div className="listing-submit-row">
-                <p>New listings are reviewed before they appear in the marketplace.</p>
-                <button className="button button-dark" type="submit" disabled={isSubmitting || categoriesLoading || Boolean(categoriesError)}>
-                  {isSubmitting ? 'Submitting...' : 'Submit for review'}
+                <p>{isResubmission ? 'The listing will return to Pending Review and cannot become active until an admin approves it.' : 'New listings are reviewed before they appear in the marketplace.'}</p>
+                <button className="button button-dark" type="submit" disabled={isSubmitting || categoriesLoading || Boolean(categoriesError) || resubmissionLoading}>
+                  {isSubmitting ? 'Submitting...' : isResubmission ? 'Resubmit for review' : 'Submit for review'}
                 </button>
               </div>
             </form>

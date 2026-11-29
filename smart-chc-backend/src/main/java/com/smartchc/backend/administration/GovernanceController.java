@@ -50,8 +50,8 @@ public class GovernanceController {
         db.update("UPDATE complaints SET status=?,assigned_admin_id=?,resolution=?,resolved_at=CASE WHEN ? IN ('RESOLVED','DISMISSED') THEN now() ELSE NULL END WHERE id=?",status,admin,b.resolution(),status,id);
         audit(admin,"COMPLAINT_"+status,"complaints",id,b.resolution(),before,Map.of("status",status,"resolution",b.resolution()==null?"":b.resolution())); return db.queryForMap("SELECT * FROM complaints WHERE id=?",id);
     }
-    @GetMapping("/notifications") public List<Map<String,Object>> notifications(Authentication a) { return db.queryForList("SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 100",userId(a)); }
-    @PatchMapping("/notifications/{id}/read") public Map<String,Object> markRead(@PathVariable UUID id,Authentication a) {
+    @GetMapping("/governance/notifications") public List<Map<String,Object>> notifications(Authentication a) { return db.queryForList("SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 100",userId(a)); }
+    @PatchMapping("/governance/notifications/{id}/read") public Map<String,Object> markRead(@PathVariable UUID id,Authentication a) {
         int n=db.update("UPDATE notifications SET read_at=COALESCE(read_at,now()) WHERE id=? AND user_id=?",id,userId(a)); if(n==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND); return db.queryForMap("SELECT * FROM notifications WHERE id=?",id);
     }
     @PatchMapping("/admin/users/{id}/status") @PreAuthorize("hasRole('ADMIN')") @Transactional

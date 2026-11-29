@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import EquipmentSearch from '../components/common/EquipmentSearch.jsx'
+import NotificationCenter from '../components/common/NotificationCenter.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import {
   ArrowDownRight,
@@ -103,6 +104,7 @@ export function Header({ activePage = 'Home' }) {
             : <Link className="nav-login" to="/login">Log in</Link>}
           <Link className="button button-dark nav-list-button" to="/list-equipment">List your equipment <ArrowRight size={15} /></Link>
         </div>
+        {isAuthenticated && <NotificationCenter />}
       </div>
     </header>
   )

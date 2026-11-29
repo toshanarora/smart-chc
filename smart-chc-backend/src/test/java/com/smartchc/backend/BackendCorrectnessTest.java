@@ -83,6 +83,24 @@ class BackendCorrectnessTest {
         assertTrue(Arrays.asList(args.getValue()).contains("PENDING_REVIEW"));
     }
 
+    @Test void myListingsExposeCorrectionFieldsAndRejectionReasonOnlyInOwnerScopedQuery() {
+        stubUserId("owner@example.test",owner);
+        when(db.queryForList(anyString(),any(Object[].class))).thenReturn(List.of(row("id",equipment,"status","REJECTED","moderationNote","Repair guards")));
+
+        List<Map<String,Object>> result=new MarketplaceController(db).myListings(auth("owner@example.test"));
+
+        assertEquals("Repair guards",result.get(0).get("moderationNote"));
+        ArgumentCaptor<String> sql=ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> args=ArgumentCaptor.forClass(Object[].class);
+        verify(db).queryForList(sql.capture(),args.capture());
+        assertTrue(sql.getValue().contains("e.moderation_note AS \"moderationNote\""));
+        assertTrue(sql.getValue().contains("e.category_id AS \"categoryId\""));
+        assertTrue(sql.getValue().contains("e.address_id AS \"addressId\""));
+        assertTrue(sql.getValue().contains("e.specifications::text AS \"specifications\""));
+        assertTrue(sql.getValue().contains("WHERE e.owner_user_id=?"));
+        assertArrayEquals(new Object[]{owner},args.getValue());
+    }
+
     @Test void pendingModerationQueueUsesBoundedNewestFirstPagination() {
         when(db.queryForObject("SELECT count(*) FROM equipment_listings WHERE status='PENDING_REVIEW'",Long.class)).thenReturn(5L);
         List<Map<String,Object>> rows=List.of(row("id",equipment,"status","PENDING_REVIEW"));

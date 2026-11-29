@@ -70,6 +70,11 @@ function ListingCard({ item }) {
           <p className="my-listing-rate"><strong>{formatRate(item.rateAmount, item.currency)}</strong>{rateUnit && <span>/ {rateUnit}</span>}</p>
         </div>
         {item.description && <p className="my-listing-description">{item.description}</p>}
+        {statusValue === 'rejected' && <div className="my-listing-rejection" role="note">
+          <strong>Admin feedback</strong>
+          <p>{typeof item.moderationNote === 'string' && item.moderationNote.trim() ? item.moderationNote : 'No rejection reason was provided. You can still correct the details and resubmit this listing.'}</p>
+          {item.id && <Link className="my-listing-resubmit" to={`/list-equipment?resubmit=${encodeURIComponent(item.id)}`}>Edit &amp; Resubmit <ArrowRight size={15} /></Link>}
+        </div>}
         <div className="my-listing-facts">
           {item.condition && <span><small>Condition</small>{String(item.condition).toLowerCase()}</span>}
           {year && <span><small>Year</small>{year}</span>}

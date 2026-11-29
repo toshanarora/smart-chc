@@ -110,9 +110,38 @@ export function getMyListings() {
   return request('/my-listings')
 }
 
+export function getAddresses() {
+  return request('/addresses')
+}
+
+export function getNotifications(page = 0, size = 20) {
+  const query = toSearchParams({ page, size })
+  return request(`/notifications${query ? `?${query}` : ''}`)
+}
+
+export function getUnreadNotificationCount() {
+  return request('/notifications/unread-count')
+}
+
+export function markNotificationAsRead(id) {
+  return request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
+}
+
+export function markAllNotificationsAsRead() {
+  return request('/notifications/read-all', { method: 'PATCH' })
+}
+
 export function getPendingEquipment(page = 0, size = 20) {
   const query = toSearchParams({ page, size })
   return request(`/admin/equipment/pending${query ? `?${query}` : ''}`)
+}
+
+export function moderateEquipment(id, decision) {
+  return request(`/admin/equipment/${encodeURIComponent(id)}/moderation`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(decision),
+  })
 }
 
 export function getEquipmentById(id) {
@@ -134,6 +163,14 @@ export function getCurrentUser() {
 export function createEquipment(payload) {
   return request('/equipment', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function resubmitEquipment(id, payload) {
+  return request(`/equipment/${encodeURIComponent(id)}/resubmit`, {
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })

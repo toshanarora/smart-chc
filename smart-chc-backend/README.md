@@ -19,7 +19,7 @@ $env:FRONTEND_ORIGIN = 'http://localhost:5173'
 mvn spring-boot:run
 ```
 
-Flyway applies `src/main/resources/db/migration/V1__initial_schema.sql` on startup. The migration creates the `btree_gist` extension for a PostgreSQL exclusion constraint; the database role must be allowed to create that extension. The runtime database user should be restricted to the application database. Admin accounts are assigned manually by an authorized database operator for the initial prototype, for example by adding that user to the `ADMIN` role in `user_roles`.
+Flyway applies the versioned migrations under `src/main/resources/db/migration` on startup. The initial schema creates the `btree_gist` extension for a PostgreSQL exclusion constraint; the database role must be allowed to create that extension. The runtime database user should be restricted to the application database. Admin accounts are assigned manually by an authorized database operator for the initial prototype, for example by adding that user to the `ADMIN` role in `user_roles`.
 
 ## Authentication
 
@@ -32,7 +32,7 @@ The API is stateless and uses bearer headers, so CSRF protection is disabled for
 | Area | Routes |
 |---|---|
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, authenticated `GET/PATCH /api/auth/me` |
-| Catalog | `GET /api/categories`, `GET /api/equipment` (filters: `categoryId`, `district`, `maxRate`, `q`, optional paired `startDate`/`endDate`), `GET /api/equipment/{id}`, authenticated `GET /api/my-listings` (current user's listings across all statuses), `POST /api/equipment`, `PUT /api/equipment/{id}`, `POST /api/equipment/{id}/images` |
+| Catalog | `GET /api/categories`, `GET /api/equipment` (filters: `categoryId`, `district`, `maxRate`, `q`, optional paired `startDate`/`endDate`), `GET /api/equipment/{id}`, authenticated `GET /api/my-listings` (current user's listings across all statuses), `POST /api/equipment`, `PUT /api/equipment/{id}`, owner-only `PUT /api/equipment/{id}/resubmit` (rejected listings only), `POST /api/equipment/{id}/images` |
 | Moderation | Admin `GET /api/admin/equipment/pending` (optional `page`, default `0`; `size`, default `20`, maximum `50`), admin `PATCH /api/admin/equipment/{id}/moderation` |
 | Addresses | Authenticated `GET/POST /api/addresses`, `PUT/DELETE /api/addresses/{id}` |
 | Availability | `GET /api/equipment/{id}/availability?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`; owner `POST/DELETE /api/equipment/{id}/blocked-periods...` |
@@ -40,7 +40,8 @@ The API is stateless and uses bearer headers, so CSRF protection is disabled for
 | Rentals | `GET /api/rentals/mine`, `GET /api/rentals/{id}`, `POST /api/rentals/{id}/handover`, `/return`, `/cancel`; extension request/decision and extension/condition history routes under `/api/rentals/{id}` |
 | Reviews | `POST/GET /api/rentals/{rentalId}/reviews` |
 | Complaints | `POST /api/complaints`, `GET /api/complaints/mine`; admin `GET /api/admin/complaints`, `PATCH /api/admin/complaints/{id}` |
-| Notifications | `GET /api/notifications`, `PATCH /api/notifications/{id}/read` |
+| Notifications | Authenticated `GET /api/notifications` (optional `page`, default `0`; `size`, default `20`, max `50`), `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`, `PATCH /api/notifications/read-all` |
+| Governance notifications | Authenticated `GET /api/governance/notifications` (latest 100), `PATCH /api/governance/notifications/{id}/read` |
 | Admin | `PATCH /api/admin/users/{id}/status`, `GET /api/admin/audit-logs` |
 
 Requests use validated DTO records. Rental and public equipment detail responses use explicit DTOs that omit participant UUIDs and private address fields; some administrative and owner-only endpoints still return JDBC projections. Material edits to active listings return them to pending moderation; only rate, operator, and delivery flags can change without re-review. Images are references (`storageKey`) only; upload/storage hosting is outside this backend stage. No payment processing is included.
